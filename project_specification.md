@@ -63,7 +63,7 @@ Configuration recommandée pour `platformio.ini` :
 ### Navigation à l'encodeur EC11
 * **Écran par défaut (`UI_GATE`) :** La rotation ajuste le `Gate %` (par pas de 5%, de 10% à 100%/LEGATO).
 * **Clic 1 (`UI_BPM`) :** La rotation ajuste le `BPM` (`40` à `240`).
-* **Clic 2 (`UI_ARP_DIR`) :** Uniquement en mode `ARP` (sauté en mode `SEQ`). La rotation choisit la direction : `UP`, `DOWN`, `UP/DOWN`, `RANDOM`.
+* **Clic 2 (`UI_ARP_DIR`) :** Uniquement en mode `ARP` (sauté en mode `SEQ`). La rotation choisit la direction : `UP`, `DOWN`, `UP/DOWN EXCL`, `UP/DOWN INCL`, `DOWN/UP EXCL`, `DOWN/UP INCL`, `RANDOM`.
 * **Clic 3 (`UI_MODE_SELECT`) :** La rotation bascule entre `ARP` et `SEQ` (coupe impérativement toute note active via `Note Off` lors du changement de mode).
 * **Auto-retour :** Après **2500 ms** d'inactivité (aucune rotation ni clic), l'interface revient automatiquement sur `UI_GATE`.
 
