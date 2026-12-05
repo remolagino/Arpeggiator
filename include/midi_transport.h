@@ -19,16 +19,18 @@ struct MidiMessage {
         NONE,
         NOTE_ON,
         NOTE_OFF,
-        CLOCK,     // 0xF8 (24 PPQN)
-        START,     // 0xFA
-        CONTINUE,  // 0xFB
-        STOP       // 0xFC
+        CONTROL_CHANGE,  // 0xB0 (Mod wheel CC#1, knobs, etc.)
+        PITCH_BEND,      // 0xE0 (14-bit pitch wheel: d1=LSB, d2=MSB)
+        CLOCK,           // 0xF8 (24 PPQN)
+        START,           // 0xFA
+        CONTINUE,        // 0xFB
+        STOP             // 0xFC
     };
 
     Type type       = Type::NONE;
     uint8_t channel = 1;  // 1..16
-    uint8_t note    = 0;  // 0..127
-    uint8_t vel     = 0;  // 0..127
+    uint8_t note    = 0;  // 0..127 (or CC number / Pitch Bend LSB)
+    uint8_t vel     = 0;  // 0..127 (or CC value  / Pitch Bend MSB)
 };
 
 class MidiTransport {
@@ -76,9 +78,48 @@ public:
 #endif
     }
 
-    // Forward 1-byte System Real-Time messages (0xF8/0xFA/0xFB/0xFC) on DIN-5 MIDI OUT
-    // so downstream gear (e.g. 2600 THRU -> TD-3) stays synced.
+    // Send Control Change (0xB0): controller (0..127), value (0..127)
+    void sendControlChange(uint8_t controller, uint8_t value, uint8_t channel = 1) {
+        controller &= 0x7F;
+        value &= 0x7F;
+        const uint8_t ch = constrain(channel, static_cast<uint8_t>(1), static_cast<uint8_t>(16));
+        const uint8_t status = static_cast<uint8_t>(0xB0 | ((ch - 1) & 0x0F));
+#if defined(USE_USB_MIDI)
+        midiEventPacket_t pkt = { 0x0B, status, controller, value };
+        usbMidi_.writePacket(&pkt);
+#else
+        const uint8_t msg[3] = { status, controller, value };
+        Serial1.write(msg, 3);
+#endif
+    }
+
+    // Send Pitch Bend (0xE0): raw 7-bit LSB and MSB (center = LSB 0, MSB 64 -> 8192)
+    void sendPitchBend(uint8_t lsb, uint8_t msb, uint8_t channel = 1) {
+        lsb &= 0x7F;
+        msb &= 0x7F;
+        const uint8_t ch = constrain(channel, static_cast<uint8_t>(1), static_cast<uint8_t>(16));
+        const uint8_t status = static_cast<uint8_t>(0xE0 | ((ch - 1) & 0x0F));
+#if defined(USE_USB_MIDI)
+        midiEventPacket_t pkt = { 0x0E, status, lsb, msb };
+        usbMidi_.writePacket(&pkt);
+#else
+        const uint8_t msg[3] = { status, lsb, msb };
+        Serial1.write(msg, 3);
+#endif
+    }
+
+    // Send a 1-byte System Real-Time message (0xF8 Clock, 0xFA Start, 0xFB Continue, 0xFC Stop)
     void sendRealTime(uint8_t rtByte) {
+#if defined(USE_USB_MIDI)
+        midiEventPacket_t pkt = { 0x0F, rtByte, 0, 0 };
+        usbMidi_.writePacket(&pkt);
+#else
+        Serial1.write(rtByte);
+#endif
+    }
+
+    // Soft-Thru for external clock (DIN-5 only, avoids echoing clock back to a DAW over USB)
+    void forwardExternalRealTime(uint8_t rtByte) {
 #if !defined(USE_USB_MIDI)
         Serial1.write(rtByte);
 #else
@@ -119,6 +160,20 @@ public:
                 out.vel     = d2;
                 return true;
             }
+            if (status == 0xB0) {
+                out.type    = MidiMessage::Type::CONTROL_CHANGE;
+                out.channel = ch;
+                out.note    = d1;
+                out.vel     = d2;
+                return true;
+            }
+            if (status == 0xE0) {
+                out.type    = MidiMessage::Type::PITCH_BEND;
+                out.channel = ch;
+                out.note    = d1;
+                out.vel     = d2;
+                return true;
+            }
         }
         return false;
 #else
@@ -140,7 +195,7 @@ public:
             }
 
             const uint8_t status = runningStatus_ & 0xF0;
-            if (status != 0x80 && status != 0x90) {
+            if (status != 0x80 && status != 0x90 && status != 0xB0 && status != 0xE0) {
                 continue;
             }
 
@@ -160,6 +215,20 @@ public:
                 }
                 if (status == 0x80 || (status == 0x90 && d2 == 0)) {
                     out.type    = MidiMessage::Type::NOTE_OFF;
+                    out.channel = ch;
+                    out.note    = d1;
+                    out.vel     = d2;
+                    return true;
+                }
+                if (status == 0xB0) {
+                    out.type    = MidiMessage::Type::CONTROL_CHANGE;
+                    out.channel = ch;
+                    out.note    = d1;
+                    out.vel     = d2;
+                    return true;
+                }
+                if (status == 0xE0) {
+                    out.type    = MidiMessage::Type::PITCH_BEND;
                     out.channel = ch;
                     out.note    = d1;
                     out.vel     = d2;

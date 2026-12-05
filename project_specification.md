@@ -14,23 +14,23 @@ Il combine un **arpégiateur** (avec mode HOLD/Latch) et un **séquenceur pas-à
   * Zone inférieure : **48 pixels bleus** (affichage principal).
 * **MIDI :** DIN-5 IN (isolation galvanique via `H11L1SM` + diode `1N4148` + pull-up `4,7 kΩ`) et DIN-5 OUT (3,3 V avec `10 Ω` / `33 Ω`).
 
-### Table de brochage (ESP32-S3-Zero)
+### Table de brochage (ESP32-S3-Zero — PCB V1.0 commandé le 2026-12-04)
 
 | Signal | GPIO | Direction / Mode | Détails matériels |
 | :--- | :---: | :--- | :--- |
-| `MIDI_IN` | **GPIO1** | `UART1 RX` | Sortie `H11L1SM` (`VO`) avec pull-up externe `4,7 kΩ` |
-| `MIDI_OUT` | **GPIO2** | `UART1 TX` | Vers DIN-5 pin 5 via `33 Ω` (pin 4 au `3V3` via `10 Ω`) |
-| `LED_TEMPO` | **GPIO3** | `OUTPUT` | Active HIGH, résistance série `470 Ω` vers `GND` |
-| `OLED_SDA` | **GPIO4** | `I2C SDA` | Bus I2C 400 kHz |
+| `PLAY_STOP_SW` | **GPIO1** | `INPUT_PULLUP` | Switch Cherry MX (`PLAY / STOP`), **Active LOW** vers `GND` |
+| `ENC_B` | **GPIO2** | `INPUT` | Encodeur EC11 voie B (filtre RC matériel `10 kΩ` pull-up + `1 kΩ` / `100 nF`) |
+| `ENC_SW` | **GPIO3** | `INPUT_PULLUP` | Bouton poussoir EC11, **Active LOW** vers `GND` |
+| `ENC_A` | **GPIO4** | `INPUT` | Encodeur EC11 voie A (filtre RC matériel `10 kΩ` pull-up + `1 kΩ` / `100 nF`) |
 | `OLED_SCL` | **GPIO5** | `I2C SCL` | Bus I2C 400 kHz |
-| `ENC_A` | **GPIO6** | `INPUT` | Encodeur EC11 voie A (filtre RC matériel `10 kΩ` pull-up + `1 kΩ` / `100 nF`) |
-| `ENC_B` | **GPIO7** | `INPUT` | Encodeur EC11 voie B (filtre RC matériel `10 kΩ` pull-up + `1 kΩ` / `100 nF`) |
-| `ENC_SW` | **GPIO8** | `INPUT_PULLUP` | Bouton poussoir EC11, **Active LOW** vers `GND` |
-| `REC_SW` | **GPIO9** | `INPUT_PULLUP` | Switch Cherry MX (`REC / HOLD`), **Active LOW** vers `GND` |
-| `PLAY_STOP_SW` | **GPIO10** | `INPUT_PULLUP` | Switch Cherry MX (`PLAY / STOP`), **Active LOW** vers `GND` |
-| `REST_TIE_SW` | **GPIO11** | `INPUT_PULLUP` | Switch Cherry MX (`REST / TIE`), **Active LOW** vers `GND` |
-| `LED_REC_HOLD` | **GPIO12** | `OUTPUT` | Active HIGH, résistance série `470 Ω` vers `GND` |
-| `LED_PLAY` | **GPIO13** | `OUTPUT` | Active HIGH, résistance série `470 Ω` vers `GND` |
+| `OLED_SDA` | **GPIO6** | `I2C SDA` | Bus I2C 400 kHz |
+| `LED_REC_HOLD` | **GPIO7** | `OUTPUT` | Active HIGH, résistance série `470 Ω` vers `GND` |
+| `REC_SW` | **GPIO8** | `INPUT_PULLUP` | Switch Cherry MX (`REC / HOLD`), **Active LOW** vers `GND` |
+| `LED_PLAY` | **GPIO9** | `OUTPUT` | Active HIGH, résistance série `470 Ω` vers `GND` |
+| `REST_TIE_SW` | **GPIO10** | `INPUT_PULLUP` | Switch Cherry MX (`REST / TIE`), **Active LOW** vers `GND` |
+| `LED_TEMPO` | **GPIO11** | `OUTPUT` | Active HIGH, résistance série `470 Ω` vers `GND` |
+| `MIDI_OUT` | **GPIO12** | `UART1 TX` | Vers DIN-5 pin 5 via `33 Ω` (pin 4 au `3V3` via `10 Ω`) |
+| `MIDI_IN` | **GPIO13** | `UART1 RX` | Sortie `H11L1SM` (`VO`) avec pull-up externe `4,7 kΩ` |
 
 *(Note : `GPIO21` pilote la LED RGB WS2812 intégrée à la carte Waveshare, non utilisée par défaut).*
 

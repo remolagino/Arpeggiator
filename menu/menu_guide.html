@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32-S3 MIDI Arpeggiator / Sequencer — Menu Tree &amp; User Guide</title>
+  <style>
+    :root {
+      --bg: #0e1015;
+      --panel: #161a23;
+      --panel-hover: #1c222e;
+      --border: #2a3142;
+      --text: #e6ebf5;
+      --muted: #8f9bb3;
+      --oled-bg: #040609;
+      --oled-bezel: #222733;
+      --oled-yellow: #ffd23f;
+      --oled-blue: #44d4ff;
+      --accent-green: #3ddc97;
+      --accent-red: #ff5c77;
+      --accent-purple: #b388ff;
+      --line: #3b465e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 32px 24px 64px;
+      background: radial-gradient(circle at top, #171d2b 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.5;
+    }
+
+    .container { max-width: 1360px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding-bottom: 20px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 { margin: 0; font-size: 1.85rem; letter-spacing: -0.02em; }
+    .subtitle { margin: 6px 0 0; color: var(--muted); font-size: 0.95rem; }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.8rem; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .pill.short { border-color: var(--oled-blue); color: var(--oled-blue); }
+    .pill.long  { border-color: var(--oled-yellow); color: var(--oled-yellow); }
+    .pill.auto  { border-color: var(--accent-green); color: var(--accent-green); }
+    .pill.nvs   { border-color: var(--accent-purple); color: var(--accent-purple); }
+
+    .tip-banner {
+      background: rgba(68, 212, 255, 0.08);
+      border: 1px solid rgba(68, 212, 255, 0.28);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 28px;
+      font-size: 0.88rem;
+      color: #cbeeff;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 34px 0 16px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .section-title .tag {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .tag-perf { background: rgba(68, 212, 255, 0.16); color: var(--oled-blue); }
+    .tag-sys  { background: rgba(255, 210, 63, 0.16); color: var(--oled-yellow); }
+    .tag-ctrl { background: rgba(61, 220, 151, 0.16); color: var(--accent-green); }
+
+    /* Tree Structure */
+    .tree { position: relative; padding-left: 0; list-style: none; margin: 0; }
+    .tree ul { list-style: none; margin: 0; padding: 14px 0 6px 34px; position: relative; }
+    .tree ul::before {
+      content: "";
+      position: absolute;
+      left: 14px;
+      top: 0;
+      bottom: 24px;
+      width: 2px;
+      background: var(--line);
+    }
+    .tree li { position: relative; margin-bottom: 16px; }
+    .tree ul > li::before {
+      content: "";
+      position: absolute;
+      left: -20px;
+      top: 66px;
+      width: 20px;
+      height: 2px;
+      background: var(--line);
+    }
+
+    .tree-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(365px, 1fr));
+      gap: 16px;
+      padding-left: 34px;
+      position: relative;
+      margin-top: 12px;
+    }
+
+    .tree-grid::before {
+      content: "";
+      position: absolute;
+      left: 14px;
+      top: -10px;
+      bottom: 24px;
+      width: 2px;
+      background: var(--line);
+    }
+
+    .node-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      transition: border-color 0.18s ease, transform 0.15s ease, background 0.18s ease;
+    }
+
+    .node-card.interactive { cursor: pointer; }
+    .node-card.interactive:hover {
+      border-color: var(--oled-blue);
+      background: var(--panel-hover);
+      transform: translateY(-1px);
+    }
+    .node-card.sys-node:hover { border-color: var(--oled-yellow); }
+
+    .node-card.root-card {
+      border-color: rgba(68, 212, 255, 0.55);
+      box-shadow: 0 0 0 1px rgba(68, 212, 255, 0.18), 0 10px 26px rgba(0, 0, 0, 0.35);
+      max-width: 700px;
+    }
+
+    .node-card.sys-root {
+      border-color: rgba(255, 210, 63, 0.55);
+      box-shadow: 0 0 0 1px rgba(255, 210, 63, 0.18), 0 10px 26px rgba(0, 0, 0, 0.35);
+      max-width: 700px;
+    }
+
+    .branch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .branch-label .arrow { color: var(--oled-yellow); font-size: 0.95rem; }
+
+    /* 4:3 OLED Bezel + Pixelated 128x64 Canvas */
+    .oled-wrap {
+      flex-shrink: 0;
+      padding: 7px;
+      background: var(--oled-bezel);
+      border-radius: 9px;
+      border: 1px solid #353d50;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.75), 0 5px 14px rgba(0,0,0,0.5);
+    }
+
+    .oled-screen {
+      display: block;
+      width: 168px;
+      height: 126px; /* Exact 4:3 aspect ratio */
+      background: var(--oled-bg);
+      border-radius: 3px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.9);
+    }
+
+    /* Node Info Text */
+    .node-info { flex: 1; min-width: 0; }
+    .node-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .node-name { font-weight: 700; font-size: 0.98rem; color: var(--text); }
+
+    .badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge-default { background: rgba(68, 212, 255, 0.18); color: var(--oled-blue); }
+    .badge-arp     { background: rgba(255, 210, 63, 0.18); color: var(--oled-yellow); }
+    .badge-nvs     { background: rgba(179, 136, 255, 0.2); color: var(--accent-purple); }
+    .badge-speed   { background: rgba(255, 255, 255, 0.08); color: var(--muted); }
+
+    .node-desc { margin: 0 0 6px; font-size: 0.83rem; color: var(--muted); }
+    .node-meta { font-size: 0.76rem; color: #b7c2d6; display: flex; flex-wrap: wrap; gap: 6px 12px; }
+    .node-meta code, .node-desc code, .tip-banner code {
+      background: rgba(255, 255, 255, 0.07);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: "Consolas", monospace;
+      color: #eef4ff;
+    }
+
+    /* Controls & LEDs Reference Grid */
+    .ref-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .ref-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .ref-card h3 { margin: 0 0 10px; font-size: 0.96rem; display: flex; align-items: center; gap: 8px; }
+    .ref-card ul { margin: 0; padding-left: 18px; font-size: 0.84rem; color: var(--muted); }
+    .ref-card li { margin-bottom: 6px; }
+    .ref-card strong { color: var(--text); }
+
+    .led-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .led-tempo { background: var(--oled-yellow); box-shadow: 0 0 8px var(--oled-yellow); }
+    .led-rec   { background: var(--accent-red); box-shadow: 0 0 8px var(--accent-red); }
+    .led-play  { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+
+    @media (max-width: 720px) {
+      .node-card { flex-direction: column; }
+      .tree-grid { grid-template-columns: 1fr; padding-left: 20px; }
+      .tree ul { padding-left: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>ESP32-S3 MIDI Arpeggiator / Sequencer</h1>
+        <p class="subtitle">Visual Menu Tree &amp; Bicolor OLED (128×64, 4:3, Adafruit GFX 5×7 Pixel Font) User Guide</p>
+      </div>
+      <div class="legend">
+        <span class="pill short">Short Click ENC_SW: Horizontal Slide (Next / Enter)</span>
+        <span class="pill long">Long Press ENC_SW (0.8s): Vertical Slide (System / Exit)</span>
+        <span class="pill auto">Auto-Return: 2.5s → Gate %</span>
+        <span class="pill nvs">NVS: Saved to Flash</span>
+      </div>
+    </header>
+
+    <div class="tip-banner">
+      <strong>Interactive Pixel-Accurate Guide:</strong> Each screen is rendered on a true <code>128×64</code> pixel buffer in <code>4:3</code> aspect ratio using the exact blocky <code>5×7</code> Adafruit GFX bitmap font. <strong>Click any screen card</strong> to cycle through its live values!
+    </div>
+
+    <!-- ===================================================================
+         BRANCH 1: PERFORMANCE MENU (NORMAL MODE)
+         =================================================================== -->
+    <div class="section-title">
+      <span>1. Performance Menu</span>
+      <span class="tag tag-perf">Default Loop • Auto-Returns to Gate % after 2.5s</span>
+    </div>
+
+    <ul class="tree">
+      <li>
+        <!-- ROOT: UI_GATE -->
+        <div class="node-card root-card interactive" data-cycle="gate">
+          <div class="oled-wrap"><canvas class="oled-screen" width="128" height="64"></canvas></div>
+          <div class="node-info">
+            <div class="node-header">
+              <span class="node-name">Gate % (Home Screen)</span>
+              <span class="badge badge-default">Default</span>
+              <span class="badge badge-speed">1 detent = 5%</span>
+            </div>
+            <p class="node-desc">
+              Always the home screen ("Gate-First"). Adjusts note length live from staccato <code>10%</code> to <code>95%</code>, or <code>LEGATO</code> at <code>100%</code> (sends new Note On before previous Note Off for analog glide).
+            </p>
+            <div class="node-meta">
+              <span>Status bar: <code>ARP PLAY/HOLD/STOP/ARM</code> or <code>SEQ 04/16 +5</code></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHILDREN: SHORT-CLICK PERFORMANCE CYCLE -->
+        <div class="tree-grid">
+          <div class="node-card interactive" data-cycle="bpm">
+            <div class="oled-wrap"><canvas class="oled-screen" width="128" height="64"></canvas></div>
+            <div class="node-info">
+              <div class="node-header">
+                <span class="node-name">Click 1 → Tempo (BPM)</span>
+                <span class="badge badge-speed">1 detent = 1 BPM</span>
+              </div>
+              <p class="node-desc">Adjusts internal clock from <code>40</code> to <code>240 BPM</code>. In <code>EXT MIDI</code> clock mode, displays the live measured master tempo (read-only).</p>
+            </div>
+          </div>
+
+          <div class="node-card interactive" data-cycle="rate">
+            <div class="oled-wrap"><canvas class="oled-screen" width="128" height="64"></canvas></div>
+            <div class="node-info">
+              <div class="node-header">
+                <span class="node-name">Click 2 → Rate / Division</span>
+                <span class="badge badge-speed">2 detents / step</span>
+              </div>
+              <p class="node-desc">Exact 24-PPQN clock division for both ARP &amp; SEQ: <code>1/4</code>, <code>1/8</code> (default), <code>1/8T</code>, <code>1/16</code>, <code>1/16T</code>, <code>1/32</code>. Tempo LED always stays on quarter notes.</p>
+            </div>
+          </div>
+
+          <div class="node-card interactive" data-cycle="swing">
+            <div class="oled-wrap"><canvas class="oled-screen" width="128" height="64"></canvas></div>
+            <div class="node-info">
+              <div class="node-header">
+                <span class="node-name">Click 3 → Swing %</span>
+                <span class="badge badge-speed">1 detent = 1%</span>
+              </div>
+              <p class="node-desc">MPC/Roland-style swing from <code>50%</code> (<code>STRAIGHT</code>) to <code>75%</code> (<code>66–67%</code> = <code>TRIPLET</code>). Works on both internal and external MIDI clock without tempo drift.</p>
+            </div>
+          </div>
+
+          <div class="node-card interactive" data-cycle="arpdir">
+            <div class="oled-wrap"><canvas class="oled-screen" width="128" height="64"></canvas></div>
+            <div class="node-info">
+              <div class="node-header">
+                <span class="node-name">Click 4 → Arp Direction</span>
+                <span class="badge badge-arp">ARP Only</span>
+                <span class="badge badge-speed">2 detents / step</span>
+              </div>
+              <p class="node-desc">Skipped in <code>SEQ</code> mode. 7 patterns: <code>UP</code>, <code>DOWN</code>, <code>UP/DOWN EXCL</code>, <code>UP/DOWN INCL</code>, <code>DOWN/UP EXCL</code>, <code>DOWN/UP INCL</code>, <code>RANDOM</code>.</p>
+            </div>
+          </div>
+
+          <div class="node-card interactive" data-cycle="mode">
+            <div class="oled-wrap"><canvas class="oled-screen" width="128" height="64"></canvas></div>
+            <div class="node-info">
+              <div class="node-header">
+                <span class="node-name">Click 5 → Mode Select</span>
+                <span class="badge badge-speed">2 detents / step</span>
+              </div>
+              <p class="node-desc">Switches between <code>ARP</code> (Arpeggiator) and <code>SEQ</code> (64-step Mono/Duophonic Sequencer). Immediately sends <code>Note Off</code> on active notes so nothing sticks.</p>
+            </div>
+          </div>
+        </div>
+      </li>
+    </ul>
+
+    <!-- ===================================================================
+         BRANCH 2: SYSTEM MENU (LONG PRESS ENC_SW)
+         =================================================================== -->
+    <div class="section-title">
+      <span>2. System Menu (Settings &amp; Hardware Tests)</span>
+      <span class="tag tag-sys">Long Press ENC_SW (0.8s) to Enter / Exit • No Auto-Timeout</span>
+    </div>
+
+    <ul class="tree">
+      <li>
+        <div class="node-card sys-root sys-node interactive" data-cycle="sys">
+          <div class="oled-wrap"><canvas class="oled-screen" width="128" height="64"></canvas></div>
+          <div class="node-info">
+            <div class="node-header">
+              <span class="node-name">System Menu Selector</span>
+              <span class="badge badge-speed">2 detents / step</span>
+            </div>
+            <p class="node-desc">Silences any active playback. Rotate encoder to pick <code>SETTINGS</code> or <code>TEST</code>, short-click <code>ENC_SW</code> to enter, or long-press <code>ENC_SW</code> from anywhere to return to <code>Gate %</code>.</p>
+          </div>
+        </div>
+
+        <ul>
+          <li>
+            <div class="branch-label"><span class="arrow">↳</span> Branch A: SETTINGS (Short-click cycles • Auto-saved to NVS Flash)</div>
+            <div class="tree-grid" style="padding-left: 24px;">
+              <div class="node-card sys-node interactive" data-cycle="midiin">
+                <div class="oled-wrap"><canvas class="oled-screen" width="128" height="64"></canvas></div>
+                <div class="node-info">
+                  <div class="node-header">
+                    <span class="node-name">MIDI IN Channel</span>
+                    <span class="badge badge-nvs">NVS</span>
+                  </div>
+                  <p class="node-desc">Filters incoming MIDI notes: <code>ALL</code> (Omni, default) or specific channel <code>CH 1</code>–<code>CH 16</code>.</p>
+                </div>
+              </div>
+
+              <div class="node-card sys-node interactive" data-cycle="midiout">
+                <div class="oled-wrap"><canvas class="oled-screen" width="128" height="64"></canvas></div>
+                <div class="node-info">
+                  <div class="node-header">
+                    <span class="node-name">MIDI OUT Channel</span>
+                    <span class="badge badge-nvs">NVS</span>
+                  </div>
+                  <p class="node-desc">Output channel sent to your synth (e.g. Behringer 2600 or FL Studio): <code>CH 1</code>–<code>CH 16</code>.</p>
+                </div>
+              </div>
+
+              <div class="node-card sys-node interactive" data-cycle="clock">
+                <div class="oled-wrap"><canvas class="oled-screen" width="128" height="64"></canvas></div>
+                <div class="node-info">
+                  <div class="node-header">
+                    <span class="node-name">Clock Source</span>
+                    <span class="badge badge-nvs">NVS</span>
+                  </div>
+                  <p class="node-desc"><code>INTERNAL</code> (ESP32 BPM, no clock out), <code>INT MASTER</code> (broadcasts 24 PPQN <code>0xF8</code> + <code>Start/Stop</code> to RD-9/TD-3, bar shows <code>MST 120</code>), or <code>EXT MIDI</code> (slave + DIN-5 Clock Soft-Thru).</p>
+                </div>
+              </div>
+
+              <div class="node-card sys-node interactive" data-cycle="launch">
+                <div class="oled-wrap"><canvas class="oled-screen" width="128" height="64"></canvas></div>
+                <div class="node-info">
+                  <div class="node-header">
+                    <span class="node-name">Sync Launch</span>
+                    <span class="badge badge-nvs">NVS</span>
+                  </div>
+                  <p class="node-desc">Quantizes <code>PLAY</code> launch &amp; <code>ARP HOLD</code> chord changes: <code>INSTANT</code>, <code>NEXT BEAT</code>, or <code>NEXT BAR</code> (drops dead-on Beat 1).</p>
+                </div>
+              </div>
+            </div>
+          </li>
+
+          <li>
+            <div class="branch-label"><span class="arrow">↳</span> Branch B: TEST (Short-click cycles • Long-press ENC_SW to exit)</div>
+            <div class="tree-grid" style="padding-left: 24px;">
+              <div class="node-card sys-node interactive" data-cycle="testhw">
+                <div class="oled-wrap"><canvas class="oled-screen" width="128" height="64"></canvas></div>
+                <div class="node-info">
+                  <div class="node-header">
+                    <span class="node-name">Test 1 → Buttons &amp; Encoder</span>
+                  </div>
+                  <p class="node-desc">Displays pressed switch name (<code>REC</code>, <code>PLAY</code>, <code>REST/TIE</code> + long-press detection), lights matching LEDs, and tracks encoder detents.</p>
+                </div>
+              </div>
+
+              <div class="node-card sys-node interactive" data-cycle="testin">
+                <div class="oled-wrap"><canvas class="oled-screen" width="128" height="64"></canvas></div>
+                <div class="node-info">
+                  <div class="node-header">
+                    <span class="node-name">Test 2 → MIDI IN Monitor</span>
+                  </div>
+                  <p class="node-desc">Listens on <strong>all 16 channels</strong> (ignores MIDI IN filter) and displays incoming notes, <strong>Pitch Bend</strong> (<code>PB</code>), and <strong>Control Change</strong> (<code>CC #1</code> Mod Wheel, knobs).</p>
+                </div>
+              </div>
+
+              <div class="node-card sys-node interactive" data-cycle="testout">
+                <div class="oled-wrap"><canvas class="oled-screen" width="128" height="64"></canvas></div>
+                <div class="node-info">
+                  <div class="node-header">
+                    <span class="node-name">Test 3 → MIDI OUT Demo Arp</span>
+                  </div>
+                  <p class="node-desc">Press <code>PLAY_SW</code> to toggle a built-in <code>C4–E4–G4–C5–D5</code> (<em>do, mi, sol, do, ré</em>) arpeggio in <code>UP/DOWN INCLUSIVE</code> on <code>MIDI OUT CH</code>.</p>
+                </div>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </li>
+    </ul>
+
+    <!-- ===================================================================
+         CONTROLS & LEDS QUICK REFERENCE
+         =================================================================== -->
+    <div class="section-title">
+      <span>3. Switches &amp; LEDs Quick Reference</span>
+      <span class="tag tag-ctrl">Live Performance Controls</span>
+    </div>
+
+    <div class="ref-grid">
+      <div class="ref-card">
+        <h3>ARP Mode Switches</h3>
+        <ul>
+          <li><strong><code>REC_SW</code>:</strong> Toggles <strong>HOLD (Latch)</strong>. With <code>SYNC LAUNCH</code> on <code>NEXT BAR</code> / <code>NEXT BEAT</code>, pressing a new chord while playing queues it (<code>ARP HLD&gt;3</code>) and swaps cleanly on Beat 1.</li>
+          <li><strong><code>PLAY_STOP_SW</code>:</strong> Starts/stops the arpeggiator (arms <code>ARP ARM</code> in external clock mode if quantized). While stopped, incoming MIDI is <strong>pass-through</strong> so you can audition sounds.</li>
+          <li><strong><code>REST_TIE_SW</code>:</strong> Unused in ARP mode.</li>
+        </ul>
+      </div>
+
+      <div class="ref-card">
+        <h3>SEQ Mode Switches (Up to 64 Steps)</h3>
+        <ul>
+          <li><strong><code>REC_SW</code> (short):</strong> Arms/disarms step recording (appends steps; supports <strong>1-note mono</strong> or <strong>2-note duophonic</strong> chords per step, with live audition pass-through).</li>
+          <li><strong><code>REC_SW</code> (long ~1s):</strong> <strong>Clears</strong> the entire sequence (<code>SEQ EMPTY</code>).</li>
+          <li><strong><code>REST_TIE_SW</code> (while REC):</strong> Short press = inserts a <strong><code>REST</code></strong>; Long press (~0.8s) = toggles <strong><code>TIE / Glide</code></strong> on the last step (<code>SEQ REC 04T</code>).</li>
+          <li><strong><code>PLAY_STOP_SW</code>:</strong> Loops your sequence (<code>SEQ 04/16</code>). Pressing any keyboard note while playing <strong>transposes live</strong> relative to the first note without restarting (<code>SEQ 04/16 +5</code>).</li>
+        </ul>
+      </div>
+
+      <div class="ref-card">
+        <h3>Status LEDs</h3>
+        <ul>
+          <li><span class="led-dot led-tempo"></span> <strong><code>LED_TEMPO</code>:</strong> Flashes on every quarter note ("poom-tcha") — <strong><code>85 ms</code> strong accent on Beat 1</strong>, <strong><code>10 ms</code> crisp tick on Beats 2–4</strong>.</li>
+          <li><span class="led-dot led-rec"></span> <strong><code>LED_REC_HOLD</code>:</strong> Solid ON when <code>HOLD</code> (ARP) or <code>REC</code> (SEQ) is active.</li>
+          <li><span class="led-dot led-play"></span> <strong><code>LED_PLAY</code>:</strong> Solid ON while playing; <strong>steady blink (280 ms)</strong> when <code>ARMED</code> waiting for external sync, Beat 1, or Next Beat.</li>
+          <li><strong>Pitch Bend &amp; Mod Wheel (CC):</strong> Passed straight through live to <code>MIDI OUT CH</code> in both <code>ARP</code> and <code>SEQ</code> modes.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Authentic Adafruit GFX 5x7 Pixel Bitmap Font (glcdfont.c column format)
+    // =========================================================================
+    const FONT_5X7 = {
+      ' ': [0x00, 0x00, 0x00, 0x00, 0x00],
+      '#': [0x14, 0x7F, 0x14, 0x7F, 0x14],
+      '%': [0x23, 0x13, 0x08, 0x64, 0x62],
+      '&': [0x36, 0x49, 0x56, 0x20, 0x50],
+      '(': [0x00, 0x1C, 0x22, 0x41, 0x00],
+      ')': [0x00, 0x41, 0x22, 0x1C, 0x00],
+      '+': [0x08, 0x08, 0x3E, 0x08, 0x08],
+      '-': [0x08, 0x08, 0x08, 0x08, 0x08],
+      '.': [0x00, 0x60, 0x60, 0x00, 0x00],
+      '/': [0x20, 0x10, 0x08, 0x04, 0x02],
+      '0': [0x3E, 0x51, 0x49, 0x45, 0x3E],
+      '1': [0x00, 0x42, 0x7F, 0x40, 0x00],
+      '2': [0x72, 0x49, 0x49, 0x49, 0x46],
+      '3': [0x21, 0x41, 0x49, 0x4D, 0x33],
+      '4': [0x18, 0x14, 0x12, 0x7F, 0x10],
+      '5': [0x27, 0x45, 0x45, 0x45, 0x39],
+      '6': [0x3C, 0x4A, 0x49, 0x49, 0x31],
+      '7': [0x41, 0x21, 0x11, 0x09, 0x07],
+      '8': [0x36, 0x49, 0x49, 0x49, 0x36],
+      '9': [0x46, 0x49, 0x49, 0x29, 0x1E],
+      ':': [0x00, 0x00, 0x14, 0x00, 0x00],
+      '>': [0x00, 0x41, 0x22, 0x14, 0x08],
+      'A': [0x7C, 0x12, 0x11, 0x12, 0x7C],
+      'B': [0x7F, 0x49, 0x49, 0x49, 0x36],
+      'C': [0x3E, 0x41, 0x41, 0x41, 0x22],
+      'D': [0x7F, 0x41, 0x41, 0x41, 0x3E],
+      'E': [0x7F, 0x49, 0x49, 0x49, 0x41],
+      'F': [0x7F, 0x09, 0x09, 0x09, 0x01],
+      'G': [0x3E, 0x41, 0x41, 0x51, 0x73],
+      'H': [0x7F, 0x08, 0x08, 0x08, 0x7F],
+      'I': [0x00, 0x41, 0x7F, 0x41, 0x00],
+      'J': [0x20, 0x40, 0x41, 0x3F, 0x01],
+      'K': [0x7F, 0x08, 0x14, 0x22, 0x41],
+      'L': [0x7F, 0x40, 0x40, 0x40, 0x40],
+      'M': [0x7F, 0x02, 0x1C, 0x02, 0x7F],
+      'N': [0x7F, 0x04, 0x08, 0x10, 0x7F],
+      'O': [0x3E, 0x41, 0x41, 0x41, 0x3E],
+      'P': [0x7F, 0x09, 0x09, 0x09, 0x06],
+      'Q': [0x3E, 0x41, 0x51, 0x21, 0x5E],
+      'R': [0x7F, 0x09, 0x19, 0x29, 0x46],
+      'S': [0x26, 0x49, 0x49, 0x49, 0x32],
+      'T': [0x03, 0x01, 0x7F, 0x01, 0x03],
+      'U': [0x3F, 0x40, 0x40, 0x40, 0x3F],
+      'V': [0x1F, 0x20, 0x40, 0x20, 0x1F],
+      'W': [0x3F, 0x40, 0x38, 0x40, 0x3F],
+      'X': [0x63, 0x14, 0x08, 0x14, 0x63],
+      'Y': [0x03, 0x04, 0x78, 0x04, 0x03],
+      'Z': [0x61, 0x59, 0x49, 0x4D, 0x43]
+    };
+
+    const OLED_YELLOW = "#ffd23f";
+    const OLED_BLUE   = "#44d4ff";
+    const OLED_BG     = "#040609";
+
+    function drawPixel(ctx, x, y) {
+      if (x < 0 || x >= 128 || y < 0 || y >= 64) return;
+      ctx.fillStyle = (y < 16) ? OLED_YELLOW : OLED_BLUE;
+      ctx.fillRect(x, y, 1, 1);
+    }
+
+    function drawText(ctx, text, x, y, size) {
+      const str = String(text).toUpperCase();
+      let cx = x;
+      for (let i = 0; i < str.length; i++) {
+        const glyph = FONT_5X7[str[i]] || FONT_5X7[' '];
+        for (let col = 0; col < 5; col++) {
+          const bits = glyph[col];
+          for (let row = 0; row < 7; row++) {
+            if (bits & (1 << row)) {
+              for (let sy = 0; sy < size; sy++) {
+                for (let sx = 0; sx < size; sx++) {
+                  drawPixel(ctx, cx + col * size + sx, y + row * size + sy);
+                }
+              }
+            }
+          }
+        }
+        cx += 6 * size;
+      }
+    }
+
+    function drawCentered(ctx, text, y, size) {
+      const str = String(text);
+      if (!str) return;
+      const w = str.length * 6 * size - size;
+      const x = Math.floor((128 - w) / 2);
+      drawText(ctx, str, x, y, size);
+    }
+
+    function drawRectOutline(ctx, x, y, w, h) {
+      for (let i = 0; i < w; i++) {
+        drawPixel(ctx, x + i, y);
+        drawPixel(ctx, x + i, y + h - 1);
+      }
+      for (let j = 0; j < h; j++) {
+        drawPixel(ctx, x, y + j);
+        drawPixel(ctx, x + w - 1, y + j);
+      }
+    }
+
+    function drawFilledRect(ctx, x, y, w, h) {
+      for (let j = 0; j < h; j++) {
+        for (let i = 0; i < w; i++) {
+          drawPixel(ctx, x + i, y + j);
+        }
+      }
+    }
+
+    function renderOled(canvas, state) {
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = OLED_BG;
+      ctx.fillRect(0, 0, 128, 64);
+
+      // Subtle physical dead-zone hint between yellow (0..15) and blue (16..63)
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 15, 128, 1);
+
+      // Status bar (y = 4, size = 1)
+      drawText(ctx, state.yL || "", 2, 4, 1);
+      if (state.yR) {
+        const rw = state.yR.length * 6 - 1;
+        drawText(ctx, state.yR, 128 - rw - 2, 4, 1);
+      }
+
+      // Main blue zone (exact coordinates from src/main.cpp)
+      if (state.bar !== undefined) {
+        drawCentered(ctx, state.main, 22, 3);
+        drawRectOutline(ctx, 10, 53, 108, 7);
+        const fillW = Math.floor((104 * state.bar) / 100);
+        if (fillW > 0) drawFilledRect(ctx, 12, 55, fillW, 3);
+      } else if (state.sub) {
+        drawCentered(ctx, state.title, 18, 1);
+        drawCentered(ctx, state.main, 30, 2);
+        drawCentered(ctx, state.sub, 52, 1);
+      } else {
+        drawCentered(ctx, state.title, 19, 1);
+        drawCentered(ctx, state.main, 34, 3);
+      }
+    }
+
+    // Screen states matching src/main.cpp 1:1
+    const cycles = {
+      gate: [
+        { yL: "ARP PLAY 3",   yR: "120 BPM", main: "75%",    bar: 75 },
+        { yL: "ARP HOLD 3",   yR: "MST 120", main: "LEGATO", bar: 100 },
+        { yL: "ARP HLD>3",    yR: "EXT 130", main: "50%",    bar: 50 },
+        { yL: "SEQ 04/16 +5", yR: "120 BPM", main: "35%",    bar: 35 },
+        { yL: "SEQ REC 04T",  yR: "120 BPM", main: "75%",    bar: 75 }
+      ],
+      bpm: [
+        { yL: "ARP PLAY", yR: "120 BPM", title: "TEMPO (BPM)",    main: "120",     sub: "" },
+        { yL: "ARP PLAY", yR: "138 BPM", title: "TEMPO (BPM)",    main: "138",     sub: "" },
+        { yL: "ARP PLAY", yR: "EXT 130", title: "EXT MIDI CLOCK", main: "130",     sub: "LOCKED TO MASTER" },
+        { yL: "ARP PLAY", yR: "EXT ---", title: "EXT MIDI CLOCK", main: "WAIT...", sub: "NO CLOCK SIGNAL" }
+      ],
+      rate: [
+        { yL: "ARP PLAY", yR: "120 BPM", title: "RATE / DIV", main: "1/8" },
+        { yL: "ARP PLAY", yR: "120 BPM", title: "RATE / DIV", main: "1/8T" },
+        { yL: "ARP PLAY", yR: "120 BPM", title: "RATE / DIV", main: "1/16" },
+        { yL: "ARP PLAY", yR: "120 BPM", title: "RATE / DIV", main: "1/16T" },
+        { yL: "ARP PLAY", yR: "120 BPM", title: "RATE / DIV", main: "1/32" },
+        { yL: "ARP PLAY", yR: "120 BPM", title: "RATE / DIV", main: "1/4" }
+      ],
+      swing: [
+        { yL: "ARP PLAY", yR: "120 BPM", title: "SWING", main: "50%", sub: "STRAIGHT" },
+        { yL: "ARP PLAY", yR: "120 BPM", title: "SWING", main: "58%", sub: "GROOVE" },
+        { yL: "ARP PLAY", yR: "120 BPM", title: "SWING", main: "66%", sub: "TRIPLET" },
+        { yL: "ARP PLAY", yR: "120 BPM", title: "SWING", main: "72%", sub: "GROOVE" }
+      ],
+      arpdir: [
+        { yL: "ARP PLAY", yR: "120 BPM", title: "ARP DIRECTION", main: "UP/DOWN", sub: "INCLUSIVE" },
+        { yL: "ARP PLAY", yR: "120 BPM", title: "ARP DIRECTION", main: "DOWN/UP", sub: "EXCLUSIVE" },
+        { yL: "ARP PLAY", yR: "120 BPM", title: "ARP DIRECTION", main: "DOWN/UP", sub: "INCLUSIVE" },
+        { yL: "ARP PLAY", yR: "120 BPM", title: "ARP DIRECTION", main: "RANDOM",  sub: "" },
+        { yL: "ARP PLAY", yR: "120 BPM", title: "ARP DIRECTION", main: "UP",      sub: "" },
+        { yL: "ARP PLAY", yR: "120 BPM", title: "ARP DIRECTION", main: "DOWN",    sub: "" },
+        { yL: "ARP PLAY", yR: "120 BPM", title: "ARP DIRECTION", main: "UP/DOWN", sub: "EXCLUSIVE" }
+      ],
+      mode: [
+        { yL: "ARP PLAY",  yR: "120 BPM", title: "MODE", main: "ARP" },
+        { yL: "SEQ 00/16", yR: "120 BPM", title: "MODE", main: "SEQ" }
+      ],
+      sys: [
+        { yL: "SYSTEM", yR: "120 BPM", title: "SELECT MENU", main: "SETTINGS", sub: "CLICK:OK  HOLD:EXIT" },
+        { yL: "SYSTEM", yR: "120 BPM", title: "SELECT MENU", main: "TEST",     sub: "CLICK:OK  HOLD:EXIT" }
+      ],
+      midiin: [
+        { yL: "SETTINGS", yR: "120 BPM", title: "MIDI IN CHANNEL", main: "ALL",   sub: "CLICK:NEXT HOLD:EXIT" },
+        { yL: "SETTINGS", yR: "120 BPM", title: "MIDI IN CHANNEL", main: "CH 1",  sub: "CLICK:NEXT HOLD:EXIT" },
+        { yL: "SETTINGS", yR: "120 BPM", title: "MIDI IN CHANNEL", main: "CH 2",  sub: "CLICK:NEXT HOLD:EXIT" },
+        { yL: "SETTINGS", yR: "120 BPM", title: "MIDI IN CHANNEL", main: "CH 16", sub: "CLICK:NEXT HOLD:EXIT" }
+      ],
+      midiout: [
+        { yL: "SETTINGS", yR: "120 BPM", title: "MIDI OUT CHANNEL", main: "CH 1",  sub: "CLICK:NEXT HOLD:EXIT" },
+        { yL: "SETTINGS", yR: "120 BPM", title: "MIDI OUT CHANNEL", main: "CH 2",  sub: "CLICK:NEXT HOLD:EXIT" },
+        { yL: "SETTINGS", yR: "120 BPM", title: "MIDI OUT CHANNEL", main: "CH 3",  sub: "CLICK:NEXT HOLD:EXIT" },
+        { yL: "SETTINGS", yR: "120 BPM", title: "MIDI OUT CHANNEL", main: "CH 10", sub: "CLICK:NEXT HOLD:EXIT" }
+      ],
+      clock: [
+        { yL: "SETTINGS", yR: "120 BPM", title: "CLOCK SOURCE", main: "INTERNAL",   sub: "CLICK:NEXT HOLD:EXIT" },
+        { yL: "SETTINGS", yR: "MST 120", title: "CLOCK SOURCE", main: "INT MASTER", sub: "CLICK:NEXT HOLD:EXIT" },
+        { yL: "SETTINGS", yR: "EXT 130", title: "CLOCK SOURCE", main: "EXT MIDI",   sub: "CLICK:NEXT HOLD:EXIT" }
+      ],
+      launch: [
+        { yL: "SETTINGS", yR: "EXT 130", title: "SYNC LAUNCH", main: "NEXT BAR",  sub: "CLICK:NEXT HOLD:EXIT" },
+        { yL: "SETTINGS", yR: "EXT 130", title: "SYNC LAUNCH", main: "NEXT BEAT", sub: "CLICK:NEXT HOLD:EXIT" },
+        { yL: "SETTINGS", yR: "EXT 130", title: "SYNC LAUNCH", main: "INSTANT",   sub: "CLICK:NEXT HOLD:EXIT" }
+      ],
+      testhw: [
+        { yL: "TEST HW", yR: "120 BPM", title: "BUTTONS & ENC", main: "READY",    sub: "HOLD ENC TO EXIT" },
+        { yL: "TEST HW", yR: "120 BPM", title: "BUTTONS & ENC", main: "REC",      sub: "LED_REC ON" },
+        { yL: "TEST HW", yR: "120 BPM", title: "BUTTONS & ENC", main: "PLAY",     sub: "LED_PLAY ON" },
+        { yL: "TEST HW", yR: "120 BPM", title: "BUTTONS & ENC", main: "REST/TIE", sub: "TIE (LONG)" },
+        { yL: "TEST HW", yR: "120 BPM", title: "BUTTONS & ENC", main: "ENC +4",   sub: "CLOCKWISE" }
+      ],
+      testin: [
+        { yL: "TEST IN", yR: "120 BPM", title: "MIDI IN MONITOR", main: "C4 (60)",  sub: "ON  CH:1 V:100" },
+        { yL: "TEST IN", yR: "120 BPM", title: "MIDI IN MONITOR", main: "PB +4096", sub: "PITCH BEND CH:1" },
+        { yL: "TEST IN", yR: "120 BPM", title: "MIDI IN MONITOR", main: "CC #1",    sub: "CH:1 VAL:127" },
+        { yL: "TEST IN", yR: "120 BPM", title: "MIDI IN MONITOR", main: "G4 (67)",  sub: "OFF CH:1 V:0" },
+        { yL: "TEST IN", yR: "120 BPM", title: "MIDI IN MONITOR", main: "WAIT...",  sub: "SEND MIDI NOTES" }
+      ],
+      testout: [
+        { yL: "TEST OUT", yR: "120 BPM", title: "ARP OUT (PLAY BTN)", main: "C4",      sub: "PLAYING ON CH 1" },
+        { yL: "TEST OUT", yR: "120 BPM", title: "ARP OUT (PLAY BTN)", main: "E4",      sub: "PLAYING ON CH 1" },
+        { yL: "TEST OUT", yR: "120 BPM", title: "ARP OUT (PLAY BTN)", main: "G4",      sub: "PLAYING ON CH 1" },
+        { yL: "TEST OUT", yR: "120 BPM", title: "ARP OUT (PLAY BTN)", main: "C5",      sub: "PLAYING ON CH 1" },
+        { yL: "TEST OUT", yR: "120 BPM", title: "ARP OUT (PLAY BTN)", main: "D5",      sub: "PLAYING ON CH 1" },
+        { yL: "TEST OUT", yR: "120 BPM", title: "ARP OUT (PLAY BTN)", main: "STOPPED", sub: "CH 1  PRESS PLAY" }
+      ]
+    };
+
+    document.querySelectorAll(".node-card[data-cycle]").forEach((card) => {
+      const states = cycles[card.dataset.cycle];
+      const canvas = card.querySelector("canvas.oled-screen");
+      if (!states || !canvas) return;
+      let idx = 0;
+
+      renderOled(canvas, states[idx]);
+      card.addEventListener("click", () => {
+        idx = (idx + 1) % states.length;
+        renderOled(canvas, states[idx]);
+      });
+    });
+  </script>
+</body>
+</html>

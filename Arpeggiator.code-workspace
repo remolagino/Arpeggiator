@@ -1,0 +1,12 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"name": "oled_demoscene",
+			"path": "oled_demoscene"
+		}
+	],
+	"settings": {}
+}
