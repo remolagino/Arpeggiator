@@ -69,9 +69,10 @@ void handleEncShortClick(AppContext& ctx, LedController& leds) {
         case UiScreen::UI_SWING:
             ctx.currentScreen = (ctx.currentMode == DeviceMode::ARP)
                                     ? UiScreen::UI_ARP_DIR
-                                    : UiScreen::UI_MODE_SELECT;
+                                    : UiScreen::UI_SEQ_LEN;
             break;
         case UiScreen::UI_ARP_DIR:     ctx.currentScreen = UiScreen::UI_MODE_SELECT; break;
+        case UiScreen::UI_SEQ_LEN:     ctx.currentScreen = UiScreen::UI_MODE_SELECT; break;
         case UiScreen::UI_MODE_SELECT: ctx.currentScreen = UiScreen::UI_GATE; break;
 
         case UiScreen::UI_SYS_SELECT:
@@ -191,6 +192,7 @@ void applyEncoderDelta(AppContext& ctx, LedController& leds, int32_t delta) {
                 const uint8_t tps = divisionToTicks(ctx.clockDiv);
                 ctx.arp.setTicksPerStep(tps);
                 ctx.seq.setTicksPerStep(tps);
+                ctx.seq.setFixedLength(seqLengthSteps(ctx.seqLengthMode, ctx.clockDiv));
                 ctx.testArp.setTicksPerStep(tps);
                 ctx.clock.extSwingPending = false;
                 ctx.uiDirty = true;
@@ -220,6 +222,19 @@ void applyEncoderDelta(AppContext& ctx, LedController& leds, int32_t delta) {
                 if (next < 0) next += count;
                 ctx.arpDirection = static_cast<ArpDirection>(next);
                 ctx.arp.setDirection(ctx.arpDirection);
+                ctx.uiDirty = true;
+            }
+            break;
+        }
+
+        case UiScreen::UI_SEQ_LEN: {
+            const int32_t steps = consumeSlowMenuSteps(ctx, delta);
+            if (steps != 0) {
+                constexpr int32_t count = static_cast<int32_t>(SeqLengthMode::COUNT);
+                int32_t next = (static_cast<int32_t>(ctx.seqLengthMode) + steps) % count;
+                if (next < 0) next += count;
+                ctx.seqLengthMode = static_cast<SeqLengthMode>(next);
+                ctx.seq.setFixedLength(seqLengthSteps(ctx.seqLengthMode, ctx.clockDiv));
                 ctx.uiDirty = true;
             }
             break;
@@ -326,6 +341,68 @@ void startMasterClockOnBeatOne(AppContext& ctx, uint32_t nowUs) {
     }
 }
 
+void handleSeqButtons(AppContext& ctx, LedController& leds,
+                      uint32_t nowUs, bool extShouldArm) {
+    // REC and PLAY are independent toggles so REC+PLAY loops while appending new notes
+    if (ctx.btnRec.wasLongPressed()) {
+        const bool wasPlaying = ctx.seq.isPlaying();
+        ctx.launchArmed = false;
+        ctx.passThru.allNotesOff(ctx.settings.midiOutChannel, ctx.midi);
+        ctx.seq.clear(ctx.midi);
+        if (wasPlaying && ctx.settings.clockMode == ClockMode::INT_MASTER) {
+            ctx.midi.sendRealTime(0xFC);
+        }
+        leds.syncStatus(ctx);
+        ctx.uiDirty = true;
+    } else if (ctx.btnRec.wasShortPressed()) {
+        const bool wasPlaying = ctx.seq.isPlaying();
+        ctx.passThru.allNotesOff(ctx.settings.midiOutChannel, ctx.midi);
+        ctx.seq.setRecording(!ctx.seq.isRecording(), ctx.midi);
+        if (!ctx.seq.isRecording() && ctx.seq.length() == 0) {
+            ctx.launchArmed = false;
+        }
+        if (wasPlaying && !ctx.seq.isPlaying() &&
+            ctx.settings.clockMode == ClockMode::INT_MASTER) {
+            ctx.midi.sendRealTime(0xFC);
+        }
+        leds.syncStatus(ctx);
+        ctx.uiDirty = true;
+    }
+
+    if (ctx.btnPlay.wasPressed()) {
+        if (ctx.seq.isPlaying()) {
+            ctx.launchArmed = false;
+            ctx.seq.setPlaying(false, ctx.midi, nowUs);
+            if (ctx.settings.clockMode == ClockMode::INT_MASTER) {
+                ctx.midi.sendRealTime(0xFC);
+            }
+        } else if (ctx.launchArmed) {
+            ctx.launchArmed = false;
+        } else if (ctx.seq.isRecording()) {
+            // REC+PLAY waits for Beat 1 (start of bar) before launching the loop
+            ctx.launchArmed = true;
+        } else if (ctx.seq.length() > 0 && extShouldArm) {
+            ctx.launchArmed = true;
+        } else {
+            ctx.passThru.allNotesOff(ctx.settings.midiOutChannel, ctx.midi);
+            ctx.seq.setPlaying(true, ctx.midi, nowUs, true);
+            if (ctx.seq.isPlaying()) {
+                startMasterClockOnBeatOne(ctx, nowUs);
+            }
+        }
+        leds.syncStatus(ctx);
+        ctx.uiDirty = true;
+    }
+
+    if (ctx.seq.isRecording()) {
+        if (ctx.btnRest.wasLongPressed() && ctx.seq.toggleTieOnLastStep()) {
+            ctx.uiDirty = true;
+        } else if (ctx.btnRest.wasShortPressed() && ctx.seq.recordRest()) {
+            ctx.uiDirty = true;
+        }
+    }
+}
+
 void handlePerformanceButtons(AppContext& ctx, LedController& leds, uint32_t nowUs) {
     const bool extShouldArm =
         (ctx.settings.clockMode == ClockMode::EXT_MIDI) &&
@@ -360,51 +437,7 @@ void handlePerformanceButtons(AppContext& ctx, LedController& leds, uint32_t now
         return;
     }
 
-    // SEQ mode controls
-    if (ctx.btnRec.wasLongPressed()) {
-        ctx.launchArmed = false;
-        ctx.passThru.allNotesOff(ctx.settings.midiOutChannel, ctx.midi);
-        ctx.seq.clear(ctx.midi);
-        leds.syncStatus(ctx);
-        ctx.uiDirty = true;
-    } else if (ctx.btnRec.wasShortPressed()) {
-        ctx.launchArmed = false;
-        ctx.passThru.allNotesOff(ctx.settings.midiOutChannel, ctx.midi);
-        ctx.seq.setRecording(!ctx.seq.isRecording(), ctx.midi);
-        leds.syncStatus(ctx);
-        ctx.uiDirty = true;
-    }
-
-    if (ctx.btnPlay.wasPressed()) {
-        if (ctx.seq.isPlaying()) {
-            ctx.launchArmed = false;
-            ctx.seq.setPlaying(false, ctx.midi, nowUs);
-            if (ctx.settings.clockMode == ClockMode::INT_MASTER) {
-                ctx.midi.sendRealTime(0xFC);
-            }
-        } else if (ctx.launchArmed) {
-            ctx.launchArmed = false;
-        } else if (ctx.seq.length() > 0 && extShouldArm) {
-            ctx.seq.setRecording(false, ctx.midi);
-            ctx.launchArmed = true;
-        } else {
-            ctx.passThru.allNotesOff(ctx.settings.midiOutChannel, ctx.midi);
-            ctx.seq.setPlaying(true, ctx.midi, nowUs, true);
-            if (ctx.seq.isPlaying()) {
-                startMasterClockOnBeatOne(ctx, nowUs);
-            }
-        }
-        leds.syncStatus(ctx);
-        ctx.uiDirty = true;
-    }
-
-    if (ctx.seq.isRecording()) {
-        if (ctx.btnRest.wasLongPressed() && ctx.seq.toggleTieOnLastStep()) {
-            ctx.uiDirty = true;
-        } else if (ctx.btnRest.wasShortPressed() && ctx.seq.recordRest()) {
-            ctx.uiDirty = true;
-        }
-    }
+    handleSeqButtons(ctx, leds, nowUs, extShouldArm);
 }
 
 }  // namespace

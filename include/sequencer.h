@@ -43,27 +43,38 @@ public:
     bool isPlaying() const { return playing_; }
     bool isRecording() const { return recording_; }
     uint8_t length() const { return length_; }
+    uint8_t fixedLength() const { return fixedLength_; }
+    uint8_t loopLength() const { return (fixedLength_ > 0) ? fixedLength_ : length_; }
     uint8_t currentStep() const { return playStep_; }  // 0-based
     int8_t transposeSemitones() const { return transposeSemitones_; }
     bool lastRecordedStepIsTied() const {
         return (length_ > 0) ? steps_[length_ - 1].tieToNext : false;
     }
 
+    // 0 = free LOOP mode (loops on recorded length); >0 = fixed step count (pads unfilled steps with rests)
+    void setFixedLength(uint8_t steps) {
+        fixedLength_ = (steps <= MAX_STEPS) ? steps : MAX_STEPS;
+        const uint8_t eff = loopLength();
+        if (eff > 0 && playStep_ >= eff) {
+            playStep_ %= eff;
+        }
+    }
+
     void setRecording(bool rec, MidiTransport& midi) {
+        (void)midi;
         if (rec == recording_) {
             return;
         }
         recording_ = rec;
         resetPendingRecStep();
         if (recording_) {
-            // Stop playback cleanly while arming step recording
-            playing_ = false;
+            // Reset live transpose so newly appended notes match the stored base pitch
             transposeSemitones_ = 0;
-            allNotesOff(midi);
         }
     }
 
-    void setPlaying(bool play, MidiTransport& midi, uint32_t nowUs, bool resetToStart = true) {
+    void setPlaying(bool play, MidiTransport& midi, uint32_t nowUs,
+                    bool resetToStart = true, bool syncInternalClock = true) {
         if (play && length_ == 0) {
             playing_ = false;
             return;
@@ -73,14 +84,17 @@ public:
         }
         playing_ = play;
         if (playing_) {
-            recording_ = false;
-            resetPendingRecStep();
             if (resetToStart) {
                 playStep_ = 0;
-                clockStepCount_ = 0;
+                lastDisplayedStep_ = 0;
                 prevStepTied_ = false;
+                if (syncInternalClock) {
+                    clockStepCount_ = 0;
+                }
             }
-            nextStepUs_ = nowUs;  // Start immediately when internal clock is active
+            if (syncInternalClock) {
+                nextStepUs_ = nowUs;  // Start immediately when internal clock is active
+            }
         } else {
             allNotesOff(midi);
             prevStepTied_ = false;
@@ -92,6 +106,7 @@ public:
         playing_ = false;
         length_ = 0;
         playStep_ = 0;
+        lastDisplayedStep_ = 0;
         rootNote_ = -1;
         transposeSemitones_ = 0;
         prevStepTied_ = false;
@@ -110,7 +125,8 @@ public:
 
     // Call during REC mode when a MIDI Note On arrives (supports 1-note mono or 2-note duo chord)
     void recordNoteOn(uint8_t note, uint8_t velocity) {
-        if (!recording_ || length_ >= MAX_STEPS) {
+        const uint8_t recLimit = (fixedLength_ > 0) ? fixedLength_ : MAX_STEPS;
+        if (!recording_ || length_ >= recLimit) {
             return;
         }
 
@@ -155,7 +171,8 @@ public:
         }
 
         // Commit the step once all fingers are lifted
-        if (recHeldCount_ == 0 && recStepNoteCount_ > 0 && length_ < MAX_STEPS) {
+        const uint8_t recLimit = (fixedLength_ > 0) ? fixedLength_ : MAX_STEPS;
+        if (recHeldCount_ == 0 && recStepNoteCount_ > 0 && length_ < recLimit) {
             SeqStep& s = steps_[length_++];
             s.isRest    = false;
             s.tieToNext = false;
@@ -180,7 +197,8 @@ public:
 
     // Insert a REST step while recording
     bool recordRest() {
-        if (!recording_ || length_ >= MAX_STEPS) {
+        const uint8_t recLimit = (fixedLength_ > 0) ? fixedLength_ : MAX_STEPS;
+        if (!recording_ || length_ >= recLimit) {
             return false;
         }
         resetPendingRecStep();
@@ -218,11 +236,21 @@ public:
         }
     }
 
-    // Trigger a single 16th-note step (used by both internal clock and external 24 PPQN clock).
+    // Trigger a single step (used by both internal clock and external 24 PPQN clock).
     // Returns true if the playhead advanced (for OLED step counter refresh).
     bool triggerStep(uint32_t nowUs, uint32_t stepUs, MidiTransport& midi, bool emitMidi = true) {
-        if (!emitMidi || !playing_ || length_ == 0) {
+        const uint8_t loopLen = loopLength();
+        if (!emitMidi || !playing_ || length_ == 0 || loopLen == 0) {
             return false;
+        }
+
+        if (playStep_ >= length_) {
+            // Unfilled tail step in fixed-length mode: play as a REST
+            allNotesOff(midi);
+            prevStepTied_ = false;
+            lastDisplayedStep_ = playStep_;
+            playStep_ = (playStep_ + 1) % loopLen;
+            return true;
         }
 
         const SeqStep& step = steps_[playStep_];
@@ -296,13 +324,17 @@ public:
         }
 
         lastDisplayedStep_ = playStep_;
-        playStep_ = (playStep_ + 1) % length_;
+        playStep_ = (playStep_ + 1) % loopLen;
         return true;
     }
 
-    // Call every loop() with micros() when using internal clock.
-    bool update(uint32_t nowUs, MidiTransport& midi, bool emitMidi, bool& stepAdvanced) {
-        stepAdvanced = false;
+    // Advance internal step clock without triggering MIDI yet so the caller can
+    // launch bar-synced REC+PLAY right on Beat 1 before triggerStep() runs.
+    bool pollInternalStep(uint32_t nowUs, MidiTransport& midi,
+                          uint32_t& stepUsOut, bool& isQuarterNoteBeatOut) {
+        stepUsOut = 0;
+        isQuarterNoteBeatOut = false;
+
         const uint32_t quarterUs = 60000000UL / bpm_;
         const uint32_t baseStepUs = (quarterUs * static_cast<uint32_t>(ticksPerStep_)) / 24UL;
         const uint32_t pairUs = baseStepUs * 2UL;
@@ -328,9 +360,20 @@ public:
         }
 
         const uint8_t stepsPerBeat = 24U / ticksPerStep_;
-        const bool isQuarterNoteBeat = ((clockStepCount_ % stepsPerBeat) == 0U);
+        isQuarterNoteBeatOut = ((clockStepCount_ % stepsPerBeat) == 0U);
         ++clockStepCount_;
+        stepUsOut = stepUs;
+        return true;
+    }
 
+    // Call every loop() with micros() when using internal clock.
+    bool update(uint32_t nowUs, MidiTransport& midi, bool emitMidi, bool& stepAdvanced) {
+        stepAdvanced = false;
+        uint32_t stepUs = 0;
+        bool isQuarterNoteBeat = false;
+        if (!pollInternalStep(nowUs, midi, stepUs, isQuarterNoteBeat)) {
+            return false;
+        }
         stepAdvanced = triggerStep(nowUs, stepUs, midi, emitMidi);
         return isQuarterNoteBeat;
     }
@@ -350,6 +393,7 @@ private:
 
     SeqStep steps_[MAX_STEPS];
     uint8_t length_            = 0;
+    uint8_t fixedLength_       = 0;  // 0 = free LOOP mode; >0 = fixed step loop
     uint8_t playStep_          = 0;
     uint8_t lastDisplayedStep_ = 0;
     int16_t rootNote_          = -1;

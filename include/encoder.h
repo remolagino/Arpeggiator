@@ -8,7 +8,9 @@
 
 class RotaryEncoder {
 public:
-    void begin(uint8_t pinA, uint8_t pinB, bool useInternalPullup = true);
+    void begin(uint8_t pinA, uint8_t pinB,
+               bool useInternalPullup = true,
+               bool invertDirection = false);
     int32_t consumeDetents();
 
 private:

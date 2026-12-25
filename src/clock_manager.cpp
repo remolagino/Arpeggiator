@@ -61,6 +61,22 @@ void servicePendingSwingAndGateOffs(AppContext& ctx, uint32_t nowUs) {
     ctx.testArp.updateGateOff(nowUs, ctx.midi);
 }
 
+void launchArmedSeqOnBeatOne(AppContext& ctx, LedController& leds, uint32_t nowUs,
+                             bool sendMidiStart, bool syncInternalClock) {
+    if (!ctx.launchArmed || isSystemScreen(ctx.currentScreen) ||
+        ctx.currentMode != DeviceMode::SEQ || ctx.seq.length() == 0) {
+        return;
+    }
+    ctx.launchArmed = false;
+    ctx.passThru.allNotesOff(ctx.settings.midiOutChannel, ctx.midi);
+    if (sendMidiStart) {
+        ctx.midi.sendRealTime(0xFA);
+    }
+    ctx.seq.setPlaying(true, ctx.midi, nowUs, true, syncInternalClock);
+    leds.syncStatus(ctx);
+    ctx.uiDirty = true;
+}
+
 void updateMasterClock(AppContext& ctx, LedController& leds, uint32_t nowUs) {
     servicePendingSwingAndGateOffs(ctx, nowUs);
 
@@ -74,10 +90,12 @@ void updateMasterClock(AppContext& ctx, LedController& leds, uint32_t nowUs) {
                                      ? (nowUs + tickUs)
                                      : (ctx.clock.nextMasterTickUs + tickUs);
 
-    ctx.midi.sendRealTime(0xF8);
-
     if (ctx.clock.masterTickCount == 0) {
         const bool isBeatOne = (ctx.clock.intBarBeat == 0);
+        if (isBeatOne) {
+            launchArmedSeqOnBeatOne(ctx, leds, nowUs, true, false);
+        }
+        ctx.midi.sendRealTime(0xF8);
         leds.triggerTempoPulse(nowUs, isBeatOne);
         if (ctx.currentMode == DeviceMode::ARP && ctx.arp.hasQueuedChord() &&
             (ctx.settings.launchQuant == LaunchQuantize::NEXT_BEAT || isBeatOne)) {
@@ -86,6 +104,8 @@ void updateMasterClock(AppContext& ctx, LedController& leds, uint32_t nowUs) {
             }
         }
         ctx.clock.intBarBeat = (ctx.clock.intBarBeat + 1U) % 4U;
+    } else {
+        ctx.midi.sendRealTime(0xF8);
     }
 
     schedule24PPQNStep(ctx, nowUs, ctx.clock.masterTickCount, quarterUs);
@@ -117,18 +137,30 @@ void handleExternalClockTick(AppContext& ctx, LedController& leds, uint32_t nowU
             }
         }
 
-        if (ctx.launchArmed && !isSystemScreen(ctx.currentScreen) &&
-            (ctx.settings.launchQuant == LaunchQuantize::NEXT_BEAT || isBeatOne)) {
-            ctx.launchArmed = false;
-            ctx.passThru.allNotesOff(ctx.settings.midiOutChannel, ctx.midi);
+        if (ctx.launchArmed && !isSystemScreen(ctx.currentScreen)) {
             if (ctx.currentMode == DeviceMode::ARP) {
-                ctx.arp.resetPattern();
-                ctx.arp.setPlaying(true, ctx.midi, nowUs);
+                if (ctx.settings.launchQuant == LaunchQuantize::NEXT_BEAT || isBeatOne) {
+                    ctx.launchArmed = false;
+                    ctx.passThru.allNotesOff(ctx.settings.midiOutChannel, ctx.midi);
+                    ctx.arp.resetPattern();
+                    ctx.arp.setPlaying(true, ctx.midi, nowUs);
+                    leds.syncStatus(ctx);
+                    ctx.uiDirty = true;
+                }
             } else {
-                ctx.seq.setPlaying(true, ctx.midi, nowUs, true);
+                // REC+PLAY always waits for Beat 1 (start of bar) and at least 1 recorded step
+                const bool beatMatches = ctx.seq.isRecording()
+                                             ? isBeatOne
+                                             : (ctx.settings.launchQuant == LaunchQuantize::NEXT_BEAT ||
+                                                isBeatOne);
+                if (beatMatches && ctx.seq.length() > 0) {
+                    ctx.launchArmed = false;
+                    ctx.passThru.allNotesOff(ctx.settings.midiOutChannel, ctx.midi);
+                    ctx.seq.setPlaying(true, ctx.midi, nowUs, true);
+                    leds.syncStatus(ctx);
+                    ctx.uiDirty = true;
+                }
             }
-            leds.syncStatus(ctx);
-            ctx.uiDirty = true;
         }
 
         ctx.clock.extBarBeat = (ctx.clock.extBarBeat + 1U) % 4U;
@@ -166,17 +198,25 @@ void handleExternalTransport(AppContext& ctx, LedController& leds,
         ctx.clock.extSwingPending  = false;
         ctx.clock.lastExtQuarterUs = 0;
         ctx.clock.extQuarterValid  = false;
-        ctx.launchArmed            = false;
         if (!isSystemScreen(ctx.currentScreen)) {
             ctx.passThru.allNotesOff(ctx.settings.midiOutChannel, ctx.midi);
             if (ctx.currentMode == DeviceMode::ARP) {
+                ctx.launchArmed = false;
                 ctx.arp.resetPattern();
                 ctx.arp.setPlaying(true, ctx.midi, nowUs);
-            } else if (!ctx.seq.isRecording()) {
+            } else if (ctx.seq.isRecording()) {
+                if (ctx.seq.isPlaying() || (ctx.launchArmed && ctx.seq.length() > 0)) {
+                    ctx.launchArmed = false;
+                    ctx.seq.setPlaying(true, ctx.midi, nowUs, true);
+                }
+            } else {
+                ctx.launchArmed = false;
                 ctx.seq.setPlaying(true, ctx.midi, nowUs, true);
             }
             leds.syncStatus(ctx);
             ctx.uiDirty = true;
+        } else {
+            ctx.launchArmed = false;
         }
     } else if (type == MidiMessage::Type::CONTINUE) {
         ctx.midi.forwardExternalRealTime(0xFB);
@@ -187,7 +227,7 @@ void handleExternalTransport(AppContext& ctx, LedController& leds,
             ctx.passThru.allNotesOff(ctx.settings.midiOutChannel, ctx.midi);
             if (ctx.currentMode == DeviceMode::ARP) {
                 ctx.arp.setPlaying(true, ctx.midi, nowUs);
-            } else if (!ctx.seq.isRecording()) {
+            } else if (!ctx.seq.isRecording() || ctx.seq.isPlaying()) {
                 ctx.seq.setPlaying(true, ctx.midi, nowUs, false);
             }
             leds.syncStatus(ctx);
@@ -238,10 +278,16 @@ void updateClockAndEngines(AppContext& ctx, LedController& leds, uint32_t nowUs)
                 ctx.uiDirty = true;
             }
         } else {
-            bool stepAdvanced = false;
-            beatPulse = ctx.seq.update(nowUs, ctx.midi, true, stepAdvanced);
-            if (stepAdvanced) {
-                ctx.uiDirty = true;
+            uint32_t stepUs = 0;
+            bool isQuarterBeat = false;
+            if (ctx.seq.pollInternalStep(nowUs, ctx.midi, stepUs, isQuarterBeat)) {
+                beatPulse = isQuarterBeat;
+                if (isQuarterBeat && ctx.clock.intBarBeat == 0) {
+                    launchArmedSeqOnBeatOne(ctx, leds, nowUs, false, false);
+                }
+                if (ctx.seq.triggerStep(nowUs, stepUs, ctx.midi, true)) {
+                    ctx.uiDirty = true;
+                }
             }
         }
     } else {

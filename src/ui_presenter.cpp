@@ -46,22 +46,54 @@ void fillStatusLeft(const AppContext& ctx, UiSnapshot& snap) {
         return;
     }
 
+    const uint8_t fixedLen = ctx.seq.fixedLength();
+    const uint8_t loopLen  = ctx.seq.loopLength();
+    const uint8_t recShown = (fixedLen > 0 && ctx.seq.length() > fixedLen)
+                                 ? fixedLen
+                                 : ctx.seq.length();
+    const char* tieFlag    = ctx.seq.lastRecordedStepIsTied() ? "T" : "";
+
     if (ctx.launchArmed) {
-        snprintf(snap.statusLeft, sizeof(snap.statusLeft), "SEQ ARM %02u", ctx.seq.length());
+        if (ctx.seq.isRecording() && fixedLen > 0) {
+            snprintf(snap.statusLeft, sizeof(snap.statusLeft), "REC ARM %02u/%02u",
+                     recShown, fixedLen);
+        } else {
+            snprintf(snap.statusLeft, sizeof(snap.statusLeft), "%s ARM %02u",
+                     ctx.seq.isRecording() ? "REC" : "SEQ", loopLen);
+        }
+    } else if (ctx.seq.isRecording() && ctx.seq.isPlaying()) {
+        if (ctx.seq.length() == 0) {
+            snprintf(snap.statusLeft, sizeof(snap.statusLeft), "REC+P 00/%02u", loopLen);
+        } else {
+            snprintf(snap.statusLeft, sizeof(snap.statusLeft), "REC+P %02u/%02u%s",
+                     ctx.seq.displayedStep() + 1, loopLen, tieFlag);
+        }
     } else if (ctx.seq.isRecording()) {
-        snprintf(snap.statusLeft, sizeof(snap.statusLeft), "SEQ REC %02u%s",
-                 ctx.seq.length(), ctx.seq.lastRecordedStepIsTied() ? "T" : "");
+        if (fixedLen > 0) {
+            snprintf(snap.statusLeft, sizeof(snap.statusLeft), "REC %02u/%02u%s",
+                     recShown, fixedLen, tieFlag);
+        } else {
+            snprintf(snap.statusLeft, sizeof(snap.statusLeft), "SEQ REC %02u%s",
+                     ctx.seq.length(), tieFlag);
+        }
     } else if (ctx.seq.isPlaying()) {
         const int8_t tr = ctx.seq.transposeSemitones();
         if (tr != 0) {
             snprintf(snap.statusLeft, sizeof(snap.statusLeft), "SEQ %02u/%02u %+d",
-                     ctx.seq.displayedStep() + 1, ctx.seq.length(), tr);
+                     ctx.seq.displayedStep() + 1, loopLen, tr);
         } else {
             snprintf(snap.statusLeft, sizeof(snap.statusLeft), "SEQ %02u/%02u",
-                     ctx.seq.displayedStep() + 1, ctx.seq.length());
+                     ctx.seq.displayedStep() + 1, loopLen);
         }
     } else if (ctx.seq.length() == 0) {
-        snprintf(snap.statusLeft, sizeof(snap.statusLeft), "SEQ EMPTY");
+        if (fixedLen > 0) {
+            snprintf(snap.statusLeft, sizeof(snap.statusLeft), "SEQ 00/%02u", fixedLen);
+        } else {
+            snprintf(snap.statusLeft, sizeof(snap.statusLeft), "SEQ EMPTY");
+        }
+    } else if (fixedLen > 0) {
+        snprintf(snap.statusLeft, sizeof(snap.statusLeft), "SEQ %02u/%02u",
+                 recShown, fixedLen);
     } else {
         snprintf(snap.statusLeft, sizeof(snap.statusLeft), "SEQ 00/%02u", ctx.seq.length());
     }
@@ -147,6 +179,19 @@ void buildUiSnapshot(const AppContext& ctx, UiSnapshot& snap) {
             } else {
                 snap.mainSize = 3;
             }
+            break;
+        }
+
+        case UiScreen::UI_SEQ_LEN: {
+            snprintf(snap.title, sizeof(snap.title), "SEQ LENGTH");
+            const uint8_t eff = seqLengthSteps(ctx.seqLengthMode, ctx.clockDiv);
+            if (eff == 0) {
+                snprintf(snap.main, sizeof(snap.main), "LOOP");
+            } else {
+                snprintf(snap.main, sizeof(snap.main), "%u", eff);
+            }
+            formatSeqLengthSub(ctx.seqLengthMode, ctx.clockDiv, snap.sub, sizeof(snap.sub));
+            snap.mainSize = 2;
             break;
         }
 

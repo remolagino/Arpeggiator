@@ -30,6 +30,7 @@ void initEngines() {
     app.seq.setGatePercent(app.gatePercent);
     app.seq.setSwingPercent(app.swingPercent);
     app.seq.setTicksPerStep(tps);
+    app.seq.setFixedLength(seqLengthSteps(app.seqLengthMode, app.clockDiv));
     app.seq.setOutputChannel(app.settings.midiOutChannel, app.midi);
 
     app.testArp.setBpm(app.bpm);
@@ -58,7 +59,7 @@ void setup() {
     app.btnRec.begin();
     app.btnPlay.begin();
     app.btnRest.begin();
-    app.encoder.begin(ACTIVE_ENC_A, ACTIVE_ENC_B, ACTIVE_ENC_PULLUP);
+    app.encoder.begin(ACTIVE_ENC_A, ACTIVE_ENC_B, ACTIVE_ENC_PULLUP, ACTIVE_ENC_INVERT);
     leds.begin();
 
     initEngines();

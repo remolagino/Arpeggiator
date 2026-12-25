@@ -66,6 +66,7 @@ struct AppContext {
     UiScreen      currentScreen    = UiScreen::UI_GATE;
     DeviceMode    currentMode      = DeviceMode::ARP;
     ArpDirection  arpDirection     = ArpDirection::UP;
+    SeqLengthMode seqLengthMode    = SeqLengthMode::LOOP;
     ClockDivision clockDiv         = ClockDivision::DIV_1_8;
 
     uint8_t       gatePercent      = 75;

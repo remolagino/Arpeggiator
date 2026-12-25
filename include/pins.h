@@ -7,8 +7,8 @@
 // ============================================================================
 
 // Switches Cherry MX (tous Active LOW vers GND)
-constexpr uint8_t PIN_PLAY_STOP_SW  = 1;   // IO1  - INPUT_PULLUP (PLAY / STOP)
-constexpr uint8_t PIN_REC_SW        = 8;   // IO8  - INPUT_PULLUP (REC / HOLD)
+constexpr uint8_t PIN_PLAY_STOP_SW  = 8;   // IO8  - INPUT_PULLUP (PLAY / STOP)
+constexpr uint8_t PIN_REC_SW        = 1;   // IO1  - INPUT_PULLUP (REC / HOLD)
 constexpr uint8_t PIN_REST_TIE_SW   = 10;  // IO10 - INPUT_PULLUP (REST / TIE)
 
 // Encodeur rotatif EC11 (PEC11R, filtre RC matériel 10k/1k/100nF sur A/B)
@@ -43,22 +43,8 @@ constexpr uint8_t  OLED_I2C_ADDR    = 0x3C;
 constexpr uint32_t OLED_I2C_FREQ    = 400000;
 
 // ============================================================================
-// Broches actives selon l'environnement (Breadboard USB-MIDI vs PCB V1.0)
+// Broches actives — PCB V1.0 (USB-MIDI + DIN-5 UART1 simultanés)
 // ============================================================================
-#if defined(USE_USB_MIDI)
-constexpr uint8_t ACTIVE_OLED_SCL     = 1;
-constexpr uint8_t ACTIVE_OLED_SDA     = 2;
-constexpr uint8_t ACTIVE_ENC_SW       = 3;
-constexpr uint8_t ACTIVE_REC_SW       = 4;
-constexpr uint8_t ACTIVE_PLAY_STOP_SW = 5;
-constexpr uint8_t ACTIVE_REST_TIE_SW  = 6;
-constexpr uint8_t ACTIVE_ENC_A        = 7;
-constexpr uint8_t ACTIVE_ENC_B        = 8;
-constexpr uint8_t ACTIVE_LED_PLAY     = 9;
-constexpr uint8_t ACTIVE_LED_REC_HOLD = 10;
-constexpr uint8_t ACTIVE_LED_TEMPO    = 11;
-constexpr bool    ACTIVE_ENC_PULLUP   = true;   // Breadboard sans pull-up externe
-#else
 constexpr uint8_t ACTIVE_OLED_SCL     = PIN_OLED_SCL;
 constexpr uint8_t ACTIVE_OLED_SDA     = PIN_OLED_SDA;
 constexpr uint8_t ACTIVE_ENC_SW       = PIN_ENC_SW;
@@ -70,5 +56,5 @@ constexpr uint8_t ACTIVE_ENC_B        = PIN_ENC_B;
 constexpr uint8_t ACTIVE_LED_PLAY     = PIN_LED_PLAY;
 constexpr uint8_t ACTIVE_LED_REC_HOLD = PIN_LED_REC_HOLD;
 constexpr uint8_t ACTIVE_LED_TEMPO    = PIN_LED_TEMPO;
-constexpr bool    ACTIVE_ENC_PULLUP   = false;  // PCB V1.0 a des pull-up 10k + filtre RC
-#endif
+constexpr bool    ACTIVE_ENC_PULLUP   = true;  // Pull-up interne actif (compatible avec 10k externe)
+constexpr bool    ACTIVE_ENC_INVERT   = true;  // Sens horaire inversé sur cet EC11 (schéma A/B conservé)

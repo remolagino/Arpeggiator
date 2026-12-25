@@ -266,6 +266,281 @@
     .led-rec   { background: var(--accent-red); box-shadow: 0 0 8px var(--accent-red); }
     .led-play  { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
 
+    /* Top Navigation Tabs */
+    .tab-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      border-color: #46526d;
+      background: var(--panel-hover);
+    }
+
+    .tab-btn.active {
+      color: #071018;
+      background: linear-gradient(135deg, var(--oled-blue), #7ce4ff);
+      border-color: var(--oled-blue);
+      box-shadow: 0 4px 18px rgba(68, 212, 255, 0.25);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* =====================================================================
+       Tab 2: MIDI Wiring & Sync Scenarios
+       ===================================================================== */
+    .cable-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 24px;
+      font-size: 0.82rem;
+      color: #c8d3e6;
+    }
+
+    .cable-key { display: inline-flex; align-items: center; gap: 8px; }
+    .cable-swatch { width: 28px; height: 3px; border-radius: 2px; display: inline-block; }
+    .sw-notes  { background: var(--oled-blue); }
+    .sw-clock  { background: var(--oled-yellow); }
+    .sw-both   { background: var(--accent-purple); }
+    .sw-analog { background: repeating-linear-gradient(90deg, var(--accent-green) 0 6px, transparent 6px 10px); }
+
+    .scenario-list {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .scenario-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .scenario-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .scenario-head h2 {
+      margin: 0;
+      font-size: 1.12rem;
+      color: var(--text);
+    }
+
+    .scenario-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .diagram-stage {
+      background: #0b0e14;
+      border: 1px solid #222838;
+      border-radius: 10px;
+      padding: 22px 18px;
+      overflow-x: auto;
+    }
+
+    .chain {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      min-width: max-content;
+    }
+
+    .merge-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .gear-box {
+      width: 148px;
+      background: #151a24;
+      border: 1px solid #303a50;
+      border-radius: 10px;
+      padding: 10px 8px 9px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .gear-box.esp-gear {
+      border-color: rgba(68, 212, 255, 0.7);
+      background: linear-gradient(180deg, #162230 0%, #121824 100%);
+      box-shadow: 0 0 18px rgba(68, 212, 255, 0.14);
+    }
+
+    .gear-box.master-gear {
+      border-color: rgba(255, 210, 63, 0.7);
+      box-shadow: 0 0 16px rgba(255, 210, 63, 0.12);
+    }
+
+    .gear-icon {
+      width: 76px;
+      height: 46px;
+      display: block;
+      margin: 0 auto 6px;
+    }
+
+    .gear-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .gear-sub {
+      font-size: 0.71rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .gear-role {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #c7d2e6;
+    }
+
+    .role-master { background: rgba(255, 210, 63, 0.2); color: var(--oled-yellow); }
+    .role-slave  { background: rgba(68, 212, 255, 0.16); color: var(--oled-blue); }
+    .role-ctrl   { background: rgba(61, 220, 151, 0.16); color: var(--accent-green); }
+
+    .wire {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 96px;
+      padding: 0 4px;
+      flex-shrink: 0;
+    }
+
+    .wire-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin-bottom: 4px;
+      white-space: nowrap;
+    }
+
+    .wire-sub {
+      font-size: 0.64rem;
+      color: var(--muted);
+      margin-top: 4px;
+      white-space: nowrap;
+    }
+
+    .wire-line {
+      width: 100%;
+      height: 3px;
+      position: relative;
+      border-radius: 2px;
+    }
+
+    .wire-line::after {
+      content: "";
+      position: absolute;
+      right: -2px;
+      top: -4px;
+      border-top: 5.5px solid transparent;
+      border-bottom: 5.5px solid transparent;
+      border-left: 8px solid currentColor;
+    }
+
+    .wire-line.bidir::before {
+      content: "";
+      position: absolute;
+      left: -2px;
+      top: -4px;
+      border-top: 5.5px solid transparent;
+      border-bottom: 5.5px solid transparent;
+      border-right: 8px solid currentColor;
+    }
+
+    .w-notes  { color: var(--oled-blue); }
+    .w-notes  .wire-line { background: var(--oled-blue); }
+    .w-clock  { color: var(--oled-yellow); }
+    .w-clock  .wire-line { background: var(--oled-yellow); }
+    .w-both   { color: var(--accent-purple); }
+    .w-both   .wire-line { background: var(--accent-purple); }
+    .w-analog { color: var(--accent-green); }
+    .w-analog .wire-line { background: repeating-linear-gradient(90deg, var(--accent-green) 0 6px, transparent 6px 10px); }
+
+    .sub-branch-row {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed #252c3d;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: max-content;
+    }
+
+    .settings-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid #252d3e;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .settings-strip strong { color: var(--text); }
+    .settings-strip code {
+      background: rgba(68, 212, 255, 0.12);
+      color: var(--oled-blue);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: "Consolas", monospace;
+      font-weight: 700;
+    }
+
+    .scenario-note {
+      margin: 10px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
     @media (max-width: 720px) {
       .node-card { flex-direction: column; }
       .tree-grid { grid-template-columns: 1fr; padding-left: 20px; }
@@ -274,11 +549,147 @@
   </style>
 </head>
 <body>
+  <!-- Reusable Hardware Gear SVG Pictograms -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none;">
+    <!-- MIDI Keyboard -->
+    <symbol id="ico-kbd" viewBox="0 0 80 48">
+      <rect x="2" y="6" width="76" height="36" rx="4" fill="#1d2433" stroke="#6d7f9f" stroke-width="2"/>
+      <!-- Pitch/Mod wheels -->
+      <rect x="6" y="13" width="4" height="10" rx="1" fill="#44d4ff"/>
+      <rect x="12" y="13" width="4" height="10" rx="1" fill="#ffd23f"/>
+      <!-- White keys -->
+      <rect x="20" y="14" width="7" height="24" rx="1" fill="#e6ebf5"/>
+      <rect x="28" y="14" width="7" height="24" rx="1" fill="#e6ebf5"/>
+      <rect x="36" y="14" width="7" height="24" rx="1" fill="#e6ebf5"/>
+      <rect x="44" y="14" width="7" height="24" rx="1" fill="#e6ebf5"/>
+      <rect x="52" y="14" width="7" height="24" rx="1" fill="#e6ebf5"/>
+      <rect x="60" y="14" width="7" height="24" rx="1" fill="#e6ebf5"/>
+      <rect x="68" y="14" width="7" height="24" rx="1" fill="#e6ebf5"/>
+      <!-- Black keys -->
+      <rect x="25" y="14" width="4.5" height="14" rx="1" fill="#121620"/>
+      <rect x="33" y="14" width="4.5" height="14" rx="1" fill="#121620"/>
+      <rect x="49" y="14" width="4.5" height="14" rx="1" fill="#121620"/>
+      <rect x="57" y="14" width="4.5" height="14" rx="1" fill="#121620"/>
+      <rect x="65" y="14" width="4.5" height="14" rx="1" fill="#121620"/>
+    </symbol>
+
+    <!-- ESP32-S3 Arpeggiator / Sequencer (mirrored to match PCB layout) -->
+    <symbol id="ico-arp" viewBox="0 0 80 48">
+      <g transform="translate(80, 0) scale(-1, 1)">
+        <rect x="4" y="3" width="72" height="42" rx="5" fill="#121c29" stroke="#44d4ff" stroke-width="2"/>
+        <!-- Bicolor OLED -->
+        <rect x="10" y="8" width="32" height="20" rx="2" fill="#040609" stroke="#394861" stroke-width="1.2"/>
+        <rect x="12" y="10" width="28" height="3.5" fill="#ffd23f"/>
+        <rect x="15" y="16" width="22" height="6" rx="1" fill="#44d4ff"/>
+        <rect x="13" y="24" width="26" height="2" fill="#44d4ff" opacity="0.7"/>
+        <!-- Encoder knob -->
+        <circle cx="58" cy="18" r="8" fill="#1e2738" stroke="#c8d6ee" stroke-width="2"/>
+        <line x1="58" y1="18" x2="62" y2="12" stroke="#44d4ff" stroke-width="2" stroke-linecap="round"/>
+        <!-- 3 Cherry MX switches + LEDs -->
+        <circle cx="17" cy="34" r="2" fill="#ff5c77"/>
+        <circle cx="32" cy="34" r="2" fill="#3ddc97"/>
+        <circle cx="47" cy="34" r="2" fill="#ffd23f"/>
+        <rect x="12" y="37" width="10" height="5" rx="1" fill="#8f9bb3"/>
+        <rect x="27" y="37" width="10" height="5" rx="1" fill="#8f9bb3"/>
+        <rect x="42" y="37" width="10" height="5" rx="1" fill="#8f9bb3"/>
+      </g>
+    </symbol>
+
+    <!-- Mono / Duophonic Synth (Behringer 2600 style) -->
+    <symbol id="ico-synth" viewBox="0 0 80 48">
+      <rect x="3" y="5" width="74" height="38" rx="4" fill="#1a1f2c" stroke="#8a9ab8" stroke-width="2"/>
+      <!-- Vertical sliders -->
+      <line x1="14" y1="12" x2="14" y2="30" stroke="#4c5870" stroke-width="2"/>
+      <rect x="11" y="16" width="6" height="3" fill="#ff5c77"/>
+      <line x1="24" y1="12" x2="24" y2="30" stroke="#4c5870" stroke-width="2"/>
+      <rect x="21" y="22" width="6" height="3" fill="#ffd23f"/>
+      <line x1="34" y1="12" x2="34" y2="30" stroke="#4c5870" stroke-width="2"/>
+      <rect x="31" y="14" width="6" height="3" fill="#44d4ff"/>
+      <line x1="44" y1="12" x2="44" y2="30" stroke="#4c5870" stroke-width="2"/>
+      <rect x="41" y="20" width="6" height="3" fill="#3ddc97"/>
+      <!-- Filter / Mod knobs -->
+      <circle cx="58" cy="16" r="4.5" fill="#2a3347" stroke="#c8d6ee" stroke-width="1.5"/>
+      <circle cx="69" cy="16" r="4.5" fill="#2a3347" stroke="#c8d6ee" stroke-width="1.5"/>
+      <!-- Patchbay jacks -->
+      <circle cx="14" cy="36" r="2.2" fill="#0d1118" stroke="#9bb0d1" stroke-width="1.2"/>
+      <circle cx="24" cy="36" r="2.2" fill="#0d1118" stroke="#9bb0d1" stroke-width="1.2"/>
+      <circle cx="34" cy="36" r="2.2" fill="#0d1118" stroke="#9bb0d1" stroke-width="1.2"/>
+      <circle cx="44" cy="36" r="2.2" fill="#0d1118" stroke="#9bb0d1" stroke-width="1.2"/>
+      <circle cx="58" cy="36" r="2.2" fill="#0d1118" stroke="#9bb0d1" stroke-width="1.2"/>
+      <circle cx="69" cy="36" r="2.2" fill="#0d1118" stroke="#9bb0d1" stroke-width="1.2"/>
+      <!-- Patch cable arc -->
+      <path d="M24 36 Q41 26 58 36" fill="none" stroke="#ffd23f" stroke-width="1.4" opacity="0.85"/>
+    </symbol>
+
+    <!-- Drum Machine (Behringer RD-9 style) -->
+    <symbol id="ico-drum" viewBox="0 0 80 48">
+      <rect x="3" y="5" width="74" height="38" rx="4" fill="#222733" stroke="#ffd23f" stroke-width="2"/>
+      <!-- Voice knobs top row -->
+      <circle cx="14" cy="14" r="3.5" fill="#131720" stroke="#c8d6ee" stroke-width="1.4"/>
+      <circle cx="25" cy="14" r="3.5" fill="#131720" stroke="#c8d6ee" stroke-width="1.4"/>
+      <circle cx="36" cy="14" r="3.5" fill="#131720" stroke="#c8d6ee" stroke-width="1.4"/>
+      <circle cx="47" cy="14" r="3.5" fill="#131720" stroke="#c8d6ee" stroke-width="1.4"/>
+      <circle cx="58" cy="14" r="3.5" fill="#131720" stroke="#c8d6ee" stroke-width="1.4"/>
+      <rect x="64" y="10" width="9" height="7" rx="1" fill="#0a0d12" stroke="#ff5c77" stroke-width="1"/>
+      <!-- 909-style step buttons -->
+      <rect x="8"  y="27" width="6.5" height="10" rx="1" fill="#ff5c77"/>
+      <rect x="16" y="27" width="6.5" height="10" rx="1" fill="#ff5c77"/>
+      <rect x="24" y="27" width="6.5" height="10" rx="1" fill="#ff9f43"/>
+      <rect x="32" y="27" width="6.5" height="10" rx="1" fill="#ff9f43"/>
+      <rect x="40" y="27" width="6.5" height="10" rx="1" fill="#ffd23f"/>
+      <rect x="48" y="27" width="6.5" height="10" rx="1" fill="#ffd23f"/>
+      <rect x="56" y="27" width="6.5" height="10" rx="1" fill="#e6ebf5"/>
+      <rect x="64" y="27" width="6.5" height="10" rx="1" fill="#e6ebf5"/>
+    </symbol>
+
+    <!-- Acid Bassline (Behringer TD-3 style) -->
+    <symbol id="ico-acid" viewBox="0 0 80 48">
+      <rect x="4" y="7" width="72" height="34" rx="4" fill="#232938" stroke="#3ddc97" stroke-width="2"/>
+      <!-- 6 iconic 303 knobs -->
+      <circle cx="14" cy="16" r="3.8" fill="#121620" stroke="#e6ebf5" stroke-width="1.4"/>
+      <circle cx="24" cy="16" r="3.8" fill="#121620" stroke="#3ddc97" stroke-width="1.6"/>
+      <circle cx="34" cy="16" r="3.8" fill="#121620" stroke="#3ddc97" stroke-width="1.6"/>
+      <circle cx="44" cy="16" r="3.8" fill="#121620" stroke="#e6ebf5" stroke-width="1.4"/>
+      <circle cx="54" cy="16" r="3.8" fill="#121620" stroke="#e6ebf5" stroke-width="1.4"/>
+      <circle cx="64" cy="16" r="3.8" fill="#121620" stroke="#ff5c77" stroke-width="1.4"/>
+      <!-- Mini step keyboard -->
+      <rect x="10" y="27" width="60" height="9" rx="1.5" fill="#141924" stroke="#596885" stroke-width="1"/>
+      <rect x="13" y="29" width="5" height="5" fill="#e6ebf5"/>
+      <rect x="20" y="29" width="5" height="5" fill="#e6ebf5"/>
+      <rect x="27" y="29" width="5" height="5" fill="#e6ebf5"/>
+      <rect x="34" y="29" width="5" height="5" fill="#e6ebf5"/>
+      <rect x="41" y="29" width="5" height="5" fill="#e6ebf5"/>
+      <rect x="48" y="29" width="5" height="5" fill="#e6ebf5"/>
+      <rect x="55" y="29" width="5" height="5" fill="#e6ebf5"/>
+      <rect x="62" y="29" width="5" height="5" fill="#ffd23f"/>
+    </symbol>
+
+    <!-- MIDI Merger Box -->
+    <symbol id="ico-merger" viewBox="0 0 80 48">
+      <rect x="10" y="8" width="60" height="32" rx="6" fill="#1c2231" stroke="#b388ff" stroke-width="2"/>
+      <circle cx="23" cy="18" r="4" fill="#0d1118" stroke="#44d4ff" stroke-width="1.5"/>
+      <circle cx="23" cy="30" r="4" fill="#0d1118" stroke="#ffd23f" stroke-width="1.5"/>
+      <circle cx="58" cy="24" r="4.5" fill="#0d1118" stroke="#b388ff" stroke-width="1.8"/>
+      <path d="M28 18 L42 24 L28 30 M42 24 L52 24" fill="none" stroke="#c8d6ee" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- PC / FL Studio DAW -->
+    <symbol id="ico-daw" viewBox="0 0 80 48">
+      <rect x="10" y="5" width="60" height="30" rx="3" fill="#111622" stroke="#44d4ff" stroke-width="2"/>
+      <!-- Piano roll bars -->
+      <rect x="16" y="12" width="12" height="3" rx="1" fill="#3ddc97"/>
+      <rect x="31" y="18" width="16" height="3" rx="1" fill="#ffd23f"/>
+      <rect x="24" y="24" width="14" height="3" rx="1" fill="#44d4ff"/>
+      <rect x="49" y="12" width="14" height="3" rx="1" fill="#ff5c77"/>
+      <rect x="4" y="37" width="72" height="5" rx="2" fill="#3c4861"/>
+    </symbol>
+  </svg>
+
   <div class="container">
     <header>
       <div>
         <h1>ESP32-S3 MIDI Arpeggiator / Sequencer</h1>
-        <p class="subtitle">Visual Menu Tree &amp; Bicolor OLED (128×64, 4:3, Adafruit GFX 5×7 Pixel Font) User Guide</p>
+        <p class="subtitle">Interactive OLED Menu Tree &amp; MIDI Hardware Wiring Guide</p>
       </div>
       <div class="legend">
         <span class="pill short">Short Click ENC_SW: Horizontal Slide (Next / Enter)</span>
@@ -288,8 +699,22 @@
       </div>
     </header>
 
+    <!-- Top 2-Tab Navigation -->
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="menu" role="tab" aria-selected="true">
+        📺 Menu &amp; OLED Guide
+      </button>
+      <button class="tab-btn" data-tab="wiring" role="tab" aria-selected="false">
+        🎛️ MIDI Gear &amp; Sync Wiring
+      </button>
+    </nav>
+
+    <!-- ===================================================================
+         TAB 1: MENU & OLED GUIDE
+         =================================================================== -->
+    <section id="tab-menu" class="tab-panel active">
     <div class="tip-banner">
-      <strong>Interactive Pixel-Accurate Guide:</strong> Each screen is rendered on a true <code>128×64</code> pixel buffer in <code>4:3</code> aspect ratio using the exact blocky <code>5×7</code> Adafruit GFX bitmap font. <strong>Click any screen card</strong> to cycle through its live values!
+      <strong>Tip:</strong> Click any screen card to cycle through its live values.
     </div>
 
     <!-- ===================================================================
@@ -424,7 +849,7 @@
                     <span class="node-name">MIDI OUT Channel</span>
                     <span class="badge badge-nvs">NVS</span>
                   </div>
-                  <p class="node-desc">Output channel sent to your synth (e.g. Behringer 2600 or FL Studio): <code>CH 1</code>–<code>CH 16</code>.</p>
+                  <p class="node-desc">Output channel sent to your synth (e.g. ARP 2600 or DAW): <code>CH 1</code>–<code>CH 16</code>.</p>
                 </div>
               </div>
 
@@ -435,7 +860,7 @@
                     <span class="node-name">Clock Source</span>
                     <span class="badge badge-nvs">NVS</span>
                   </div>
-                  <p class="node-desc"><code>INTERNAL</code> (ESP32 BPM, no clock out), <code>INT MASTER</code> (broadcasts 24 PPQN <code>0xF8</code> + <code>Start/Stop</code> to RD-9/TD-3, bar shows <code>MST 120</code>), or <code>EXT MIDI</code> (slave + DIN-5 Clock Soft-Thru).</p>
+                  <p class="node-desc"><code>INTERNAL</code> (ESP32 BPM, no clock out), <code>INT MASTER</code> (broadcasts 24 PPQN <code>0xF8</code> + <code>Start/Stop</code> to TR-09/TB-303, bar shows <code>MST 120</code>), or <code>EXT MIDI</code> (slave + DIN-5 Clock Soft-Thru).</p>
                 </div>
               </div>
 
@@ -511,10 +936,10 @@
       <div class="ref-card">
         <h3>SEQ Mode Switches (Up to 64 Steps)</h3>
         <ul>
-          <li><strong><code>REC_SW</code> (short):</strong> Arms/disarms step recording (appends steps; supports <strong>1-note mono</strong> or <strong>2-note duophonic</strong> chords per step, with live audition pass-through).</li>
+          <li><strong><code>REC_SW</code> (short):</strong> Independent toggle for step recording (appends <strong>1-note mono</strong> or <strong>2-note duophonic</strong> steps, with live audition pass-through). Can be combined with <code>PLAY_STOP_SW</code> for live <strong><code>REC+PLAY</code></strong> (<code>REC ARM</code> → <code>REC+P 04/08</code>): launching playback while <code>REC</code> is active arms and waits for <strong>Beat 1 (start of bar)</strong> once at least one step is recorded, then loops while appending each new note, <code>REST</code>, or <code>TIE</code>.</li>
           <li><strong><code>REC_SW</code> (long ~1s):</strong> <strong>Clears</strong> the entire sequence (<code>SEQ EMPTY</code>).</li>
-          <li><strong><code>REST_TIE_SW</code> (while REC):</strong> Short press = inserts a <strong><code>REST</code></strong>; Long press (~0.8s) = toggles <strong><code>TIE / Glide</code></strong> on the last step (<code>SEQ REC 04T</code>).</li>
-          <li><strong><code>PLAY_STOP_SW</code>:</strong> Loops your sequence (<code>SEQ 04/16</code>). Pressing any keyboard note while playing <strong>transposes live</strong> relative to the first note without restarting (<code>SEQ 04/16 +5</code>).</li>
+          <li><strong><code>REST_TIE_SW</code> (while REC or REC+PLAY):</strong> Short press = appends a <strong><code>REST</code></strong>; Long press (~0.8s) = toggles <strong><code>TIE / Glide</code></strong> on the last step (<code>SEQ REC 04T</code> / <code>REC+P 04/04T</code>).</li>
+          <li><strong><code>PLAY_STOP_SW</code>:</strong> Independent toggle to loop your sequence (<code>SEQ 04/16</code>). With <code>REC</code> OFF, pressing any keyboard note while playing <strong>transposes live</strong> relative to the first note without restarting (<code>SEQ 04/16 +5</code>). With <code>REC</code> ON, enters <strong><code>REC+PLAY</code></strong>.</li>
         </ul>
       </div>
 
@@ -528,6 +953,360 @@
         </ul>
       </div>
     </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 2: MIDI GEAR & SYNC WIRING SCENARIOS
+         =================================================================== -->
+    <section id="tab-wiring" class="tab-panel">
+      <div class="cable-legend">
+        <span class="cable-key"><span class="cable-swatch sw-notes"></span> MIDI Notes + Pitch Bend + Mod Wheel (CC)</span>
+        <span class="cable-key"><span class="cable-swatch sw-clock"></span> MIDI Clock (0xF8) + Start / Stop</span>
+        <span class="cable-key"><span class="cable-swatch sw-both"></span> Combined Notes + MIDI Clock</span>
+        <span class="cable-key"><span class="cable-swatch sw-analog"></span> Analog 3.5 mm Clock (SYNC OUT → SYNC IN)</span>
+      </div>
+
+      <div class="scenario-list">
+        <!-- SCENARIO 1: STANDALONE JAM -->
+        <div class="scenario-card">
+          <div class="scenario-head">
+            <h2>1. Standalone Synth Jam (Keyboard + Mono/Duophonic Synth)</h2>
+            <div class="scenario-badges">
+              <span class="pill short">CLOCK: INTERNAL</span>
+              <span class="pill auto">2 DIN-5 Cables</span>
+            </div>
+          </div>
+          <div class="diagram-stage">
+            <div class="chain">
+              <div class="gear-box">
+                <svg class="gear-icon"><use href="#ico-kbd"/></svg>
+                <div class="gear-title">MIDI Keyboard</div>
+                <div class="gear-sub">Chords, Pitch &amp; Mod</div>
+                <span class="gear-role role-ctrl">Controller</span>
+              </div>
+
+              <div class="wire w-notes">
+                <div class="wire-label">MIDI OUT → IN</div>
+                <div class="wire-line"></div>
+                <div class="wire-sub">Notes + PB + CC</div>
+              </div>
+
+              <div class="gear-box esp-gear master-gear">
+                <svg class="gear-icon"><use href="#ico-arp"/></svg>
+                <div class="gear-title">ESP32 Arp / Seq</div>
+                <div class="gear-sub">120 BPM (Internal)</div>
+                <span class="gear-role role-master">Local Clock</span>
+              </div>
+
+              <div class="wire w-notes">
+                <div class="wire-label">MIDI OUT → IN</div>
+                <div class="wire-line"></div>
+                <div class="wire-sub">CH 1 • Arp / Seq</div>
+              </div>
+
+              <div class="gear-box">
+                <svg class="gear-icon"><use href="#ico-synth"/></svg>
+                <div class="gear-title">Mono / Duo Synth</div>
+                <div class="gear-sub">e.g. ARP 2600</div>
+                <span class="gear-role role-slave">CH 1</span>
+              </div>
+            </div>
+          </div>
+          <div class="settings-strip">
+            <strong>ESP32 Settings:</strong>
+            <span>CLOCK: <code>INTERNAL</code></span>
+            <span>MIDI IN: <code>ALL</code></span>
+            <span>MIDI OUT: <code>CH 1</code></span>
+            <span>SYNC LAUNCH: <code>INSTANT</code> or <code>NEXT BAR</code></span>
+          </div>
+          <p class="scenario-note">Simplest setup for jamming or recording mono/duophonic sequences. When <strong>PLAY is OFF</strong>, your keyboard passes straight through to the synth so you can audition patches freely.</p>
+        </div>
+
+        <!-- SCENARIO 2: ESP32 AS MASTER CLOCK (ZERO MERGER!) -->
+        <div class="scenario-card">
+          <div class="scenario-head">
+            <h2>2. Full Hardware Rig — ESP32 as Master Clock (No MIDI Merger Needed!)</h2>
+            <div class="scenario-badges">
+              <span class="pill long">CLOCK: INT MASTER</span>
+              <span class="pill auto">Zero Extra Hardware</span>
+            </div>
+          </div>
+          <div class="diagram-stage">
+            <div class="chain">
+              <div class="gear-box">
+                <svg class="gear-icon"><use href="#ico-kbd"/></svg>
+                <div class="gear-title">MIDI Keyboard</div>
+                <div class="gear-sub">Live Chords &amp; Transpose</div>
+                <span class="gear-role role-ctrl">Controller</span>
+              </div>
+
+              <div class="wire w-notes">
+                <div class="wire-label">MIDI OUT → IN</div>
+                <div class="wire-line"></div>
+                <div class="wire-sub">Notes + PB + CC</div>
+              </div>
+
+              <div class="gear-box esp-gear master-gear">
+                <svg class="gear-icon"><use href="#ico-arp"/></svg>
+                <div class="gear-title">ESP32 Arp / Seq</div>
+                <div class="gear-sub">MST 120 • 24 PPQN</div>
+                <span class="gear-role role-master">Master Clock</span>
+              </div>
+
+              <div class="wire w-both">
+                <div class="wire-label">MIDI OUT → IN</div>
+                <div class="wire-line"></div>
+                <div class="wire-sub">CH 1 + Clock + Start</div>
+              </div>
+
+              <div class="gear-box">
+                <svg class="gear-icon"><use href="#ico-synth"/></svg>
+                <div class="gear-title">Mono / Duo Synth</div>
+                <div class="gear-sub">e.g. ARP 2600</div>
+                <span class="gear-role role-slave">CH 1</span>
+              </div>
+
+              <div class="wire w-clock">
+                <div class="wire-label">MIDI THRU → IN</div>
+                <div class="wire-line"></div>
+                <div class="wire-sub">Clock + Start/Stop</div>
+              </div>
+
+              <div class="gear-box">
+                <svg class="gear-icon"><use href="#ico-drum"/></svg>
+                <div class="gear-title">Drum Machine</div>
+                <div class="gear-sub">e.g. TR-09</div>
+                <span class="gear-role role-slave">MIDI Clock Slave</span>
+              </div>
+
+              <div class="wire w-analog">
+                <div class="wire-label">SYNC OUT → IN</div>
+                <div class="wire-line"></div>
+                <div class="wire-sub">3.5 mm (or THRU)</div>
+              </div>
+
+              <div class="gear-box">
+                <svg class="gear-icon"><use href="#ico-acid"/></svg>
+                <div class="gear-title">Acid Synth</div>
+                <div class="gear-sub">e.g. TB-303</div>
+                <span class="gear-role role-slave">Sync Slave / CH 2</span>
+              </div>
+            </div>
+          </div>
+          <div class="settings-strip">
+            <strong>ESP32 Settings:</strong>
+            <span>CLOCK: <code>INT MASTER</code></span>
+            <span>MIDI IN: <code>ALL</code></span>
+            <span>MIDI OUT: <code>CH 1</code></span>
+            <span>SYNC LAUNCH: <code>NEXT BAR</code></span>
+          </div>
+          <p class="scenario-note">Pressing <strong>PLAY</strong> on the ESP32 sends <code>MIDI START (0xFA)</code> and rock-solid 24 PPQN clock — the ARP 2600, TR-09, and TB-303 all launch locked together on Beat 1 without needing a MIDI Merger!</p>
+        </div>
+
+        <!-- SCENARIO 3: DRUM MACHINE AS MASTER CLOCK (WITH MERGER) -->
+        <div class="scenario-card">
+          <div class="scenario-head">
+            <h2>3. Full Hardware Rig — Drum Machine (TR-09) as Master Clock (With MIDI Merger)</h2>
+            <div class="scenario-badges">
+              <span class="pill long">CLOCK: EXT MIDI</span>
+              <span class="pill nvs">2-in-1 MIDI Merger</span>
+            </div>
+          </div>
+          <div class="diagram-stage">
+            <div class="chain">
+              <div class="merge-inputs">
+                <div class="gear-box">
+                  <svg class="gear-icon"><use href="#ico-kbd"/></svg>
+                  <div class="gear-title">MIDI Keyboard</div>
+                  <div class="gear-sub">Live Notes / Transpose</div>
+                  <span class="gear-role role-ctrl">MIDI OUT</span>
+                </div>
+                <div class="gear-box master-gear">
+                  <svg class="gear-icon"><use href="#ico-drum"/></svg>
+                  <div class="gear-title">Drum Machine</div>
+                  <div class="gear-sub">e.g. TR-09</div>
+                  <span class="gear-role role-master">Master Clock</span>
+                </div>
+              </div>
+
+              <div class="wire w-both">
+                <div class="wire-label">2× DIN-5 IN</div>
+                <div class="wire-line"></div>
+                <div class="wire-sub">Notes + Clock</div>
+              </div>
+
+              <div class="gear-box">
+                <svg class="gear-icon"><use href="#ico-merger"/></svg>
+                <div class="gear-title">MIDI Merger</div>
+                <div class="gear-sub">e.g. DoreMIDI / Kenton</div>
+                <span class="gear-role">2-in → 1-out</span>
+              </div>
+
+              <div class="wire w-both">
+                <div class="wire-label">MERGED → IN</div>
+                <div class="wire-line"></div>
+                <div class="wire-sub">Notes + 0xF8 Clock</div>
+              </div>
+
+              <div class="gear-box esp-gear">
+                <svg class="gear-icon"><use href="#ico-arp"/></svg>
+                <div class="gear-title">ESP32 Arp / Seq</div>
+                <div class="gear-sub">EXT 130 • Clock Soft-Thru</div>
+                <span class="gear-role role-slave">Clock Slave</span>
+              </div>
+
+              <div class="wire w-both">
+                <div class="wire-label">MIDI OUT → IN</div>
+                <div class="wire-line"></div>
+                <div class="wire-sub">CH 1 + Clock Thru</div>
+              </div>
+
+              <div class="gear-box">
+                <svg class="gear-icon"><use href="#ico-synth"/></svg>
+                <div class="gear-title">Mono / Duo Synth</div>
+                <div class="gear-sub">e.g. ARP 2600</div>
+                <span class="gear-role role-slave">CH 1</span>
+              </div>
+            </div>
+
+            <div class="sub-branch-row">
+              <div class="gear-box master-gear">
+                <svg class="gear-icon"><use href="#ico-drum"/></svg>
+                <div class="gear-title">Drum Machine</div>
+                <div class="gear-sub">e.g. TR-09 (SYNC OUT)</div>
+              </div>
+              <div class="wire w-analog">
+                <div class="wire-label">3.5 mm SYNC</div>
+                <div class="wire-line"></div>
+                <div class="wire-sub">Analog Sync</div>
+              </div>
+              <div class="gear-box">
+                <svg class="gear-icon"><use href="#ico-acid"/></svg>
+                <div class="gear-title">Acid Synth</div>
+                <div class="gear-sub">e.g. TB-303</div>
+                <span class="gear-role role-slave">Sync Slave</span>
+              </div>
+            </div>
+          </div>
+          <div class="settings-strip">
+            <strong>ESP32 Settings:</strong>
+            <span>CLOCK: <code>EXT MIDI</code></span>
+            <span>MIDI IN: <code>ALL</code> (or Kbd CH)</span>
+            <span>MIDI OUT: <code>CH 1</code></span>
+            <span>SYNC LAUNCH: <code>NEXT BAR</code></span>
+          </div>
+          <p class="scenario-note">Ideal if you want the <strong>TR-09</strong> to stay the master clock of your studio while still playing chords/transposing live on your keyboard. Use <code>NEXT BAR</code> so pressing <strong>PLAY</strong> or changing chords in <code>ARP HOLD</code> drops dead-on Beat 1!</p>
+        </div>
+
+        <!-- SCENARIO 4: TR-09 MASTER WITHOUT MERGER (SEQUENCER PLAYBACK) -->
+        <div class="scenario-card">
+          <div class="scenario-head">
+            <h2>4. Compact Live Set — Drum Machine Master Without Merger (SEQ Playback)</h2>
+            <div class="scenario-badges">
+              <span class="pill long">CLOCK: EXT MIDI</span>
+              <span class="pill auto">No Keyboard / No Merger</span>
+            </div>
+          </div>
+          <div class="diagram-stage">
+            <div class="chain">
+              <div class="gear-box master-gear">
+                <svg class="gear-icon"><use href="#ico-drum"/></svg>
+                <div class="gear-title">Drum Machine</div>
+                <div class="gear-sub">e.g. TR-09</div>
+                <span class="gear-role role-master">Master Clock</span>
+              </div>
+
+              <div class="wire w-clock">
+                <div class="wire-label">MIDI OUT → IN</div>
+                <div class="wire-line"></div>
+                <div class="wire-sub">0xF8 Clock + Start</div>
+              </div>
+
+              <div class="gear-box esp-gear">
+                <svg class="gear-icon"><use href="#ico-arp"/></svg>
+                <div class="gear-title">ESP32 Arp / Seq</div>
+                <div class="gear-sub">Plays Recorded Pattern</div>
+                <span class="gear-role role-slave">EXT MIDI</span>
+              </div>
+
+              <div class="wire w-both">
+                <div class="wire-label">MIDI OUT → IN</div>
+                <div class="wire-line"></div>
+                <div class="wire-sub">CH 1 + Clock Thru</div>
+              </div>
+
+              <div class="gear-box">
+                <svg class="gear-icon"><use href="#ico-synth"/></svg>
+                <div class="gear-title">Mono / Duo Synth</div>
+                <div class="gear-sub">e.g. ARP 2600</div>
+                <span class="gear-role role-slave">CH 1</span>
+              </div>
+            </div>
+          </div>
+          <div class="settings-strip">
+            <strong>ESP32 Settings:</strong>
+            <span>CLOCK: <code>EXT MIDI</code></span>
+            <span>MIDI OUT: <code>CH 1</code></span>
+            <span>SYNC LAUNCH: <code>NEXT BAR</code></span>
+          </div>
+          <p class="scenario-note">Once a sequence is recorded in <code>SEQ</code> mode, you can unplug your keyboard and plug the TR-09 straight into the ESP32 — tweak <strong>Gate %</strong>, <strong>Rate</strong>, and <strong>Swing</strong> live while locked to the 909 kick.</p>
+        </div>
+
+        <!-- SCENARIO 5: DAW MODE (USB-MIDI) -->
+        <div class="scenario-card">
+          <div class="scenario-head">
+            <h2>5. DAW Mode — USB-MIDI (e.g. FL Studio)</h2>
+            <div class="scenario-badges">
+              <span class="pill short">USB-C TinyUSB MIDI</span>
+              <span class="pill long">CLOCK: INTERNAL or EXT MIDI</span>
+            </div>
+          </div>
+          <div class="diagram-stage">
+            <div class="chain">
+              <div class="gear-box master-gear">
+                <svg class="gear-icon"><use href="#ico-daw"/></svg>
+                <div class="gear-title">PC / FL Studio</div>
+                <div class="gear-sub">MIDI Out (Port 1) + Sync</div>
+                <span class="gear-role role-master">Host / Master</span>
+              </div>
+
+              <div class="wire w-both">
+                <div class="wire-label">USB-C (TinyUSB)</div>
+                <div class="wire-line bidir"></div>
+                <div class="wire-sub">Bidirectional MIDI</div>
+              </div>
+
+              <div class="gear-box esp-gear">
+                <svg class="gear-icon"><use href="#ico-arp"/></svg>
+                <div class="gear-title">ESP32-S3-Zero</div>
+                <div class="gear-sub">env: esp32-s3-zero-usbmidi</div>
+                <span class="gear-role role-slave">Arp / Seq</span>
+              </div>
+
+              <div class="wire w-notes">
+                <div class="wire-label">TinyUSB Input</div>
+                <div class="wire-line"></div>
+                <div class="wire-sub">Locked Synth (🔒)</div>
+              </div>
+
+              <div class="gear-box">
+                <svg class="gear-icon"><use href="#ico-synth"/></svg>
+                <div class="gear-title">FL Studio Synth</div>
+                <div class="gear-sub">e.g. GMS / Flex / 3x Osc</div>
+                <span class="gear-role role-slave">Receive from TinyUSB</span>
+              </div>
+            </div>
+          </div>
+          <div class="settings-strip">
+            <strong>FL Studio Setup:</strong>
+            <span>Output TinyUSB: <code>Port 1</code> + <code>Send Master Sync</code></span>
+            <span>Input TinyUSB: <code>Port 2</code> (Enabled)</span>
+            <span>Synth: <code>Receive notes from TinyUSB</code></span>
+          </div>
+          <p class="scenario-note">Great for testing without DIN-5 cables: select the <code>MIDI Out</code> (Port 1) channel in FL Studio and play chords with your PC keyboard (<code>Ctrl+T</code>) or Piano Roll.</p>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -779,6 +1558,35 @@
         renderOled(canvas, states[idx]);
       });
     });
+
+    // Top 2-Tab switcher (with URL hash persistence: #menu / #wiring)
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const tabPanels = {
+      menu: document.getElementById("tab-menu"),
+      wiring: document.getElementById("tab-wiring")
+    };
+
+    function activateTab(tabName) {
+      const target = tabPanels[tabName] ? tabName : "menu";
+      tabBtns.forEach((btn) => {
+        const isActive = btn.dataset.tab === target;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-selected", isActive ? "true" : "false");
+      });
+      Object.entries(tabPanels).forEach(([key, panel]) => {
+        if (panel) panel.classList.toggle("active", key === target);
+      });
+      history.replaceState(null, "", "#" + target);
+    }
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+    });
+
+    const initialHash = window.location.hash.replace("#", "");
+    if (initialHash && tabPanels[initialHash]) {
+      activateTab(initialHash);
+    }
   </script>
 </body>
 </html>

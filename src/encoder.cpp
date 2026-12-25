@@ -11,9 +11,11 @@ const DRAM_ATTR int8_t QUAD_TABLE[16] = {
 };
 }  // namespace
 
-void RotaryEncoder::begin(uint8_t pinA, uint8_t pinB, bool useInternalPullup) {
-    pinA_ = pinA;
-    pinB_ = pinB;
+void RotaryEncoder::begin(uint8_t pinA, uint8_t pinB,
+                          bool useInternalPullup,
+                          bool invertDirection) {
+    pinA_ = invertDirection ? pinB : pinA;
+    pinB_ = invertDirection ? pinA : pinB;
     const uint8_t mode = useInternalPullup ? INPUT_PULLUP : INPUT;
     pinMode(pinA_, mode);
     pinMode(pinB_, mode);

@@ -35,6 +35,7 @@ enum class UiScreen : uint8_t {
     UI_RATE,
     UI_SWING,
     UI_ARP_DIR,
+    UI_SEQ_LEN,
     UI_MODE_SELECT,
 
     // System menu (entered/exited via long-press ENC_SW, no auto-timeout)
@@ -99,6 +100,15 @@ enum class ClockDivision : uint8_t {
     COUNT
 };
 
+enum class SeqLengthMode : uint8_t {
+    LOOP,      // Free length: loops on recorded step count (1..64)
+    STEPS_8,   // 8 steps (straight) / 6 steps (triplet)
+    STEPS_16,  // 16 steps (straight) / 12 steps (triplet)
+    STEPS_32,  // 32 steps (straight) / 24 steps (triplet)
+    STEPS_64,  // 64 steps (straight) / 48 steps (triplet)
+    COUNT
+};
+
 inline const char* clockModeToString(ClockMode m) {
     switch (m) {
         case ClockMode::INT:        return "INTERNAL";
@@ -138,6 +148,46 @@ inline const char* divisionToString(ClockDivision div) {
         case ClockDivision::DIV_1_16T: return "1/16T";
         case ClockDivision::DIV_1_32:  return "1/32";
         default:                       return "1/8";
+    }
+}
+
+inline bool isTripletDivision(ClockDivision div) {
+    return (div == ClockDivision::DIV_1_8T || div == ClockDivision::DIV_1_16T);
+}
+
+// Effective fixed step count (0 = free LOOP mode).
+// Automatically adjusts straight (8/16/32/64) to triplet (6/12/24/48)
+// so loops always wrap cleanly on a beat or 4/4 bar boundary.
+inline uint8_t seqLengthSteps(SeqLengthMode mode, ClockDivision div) {
+    const bool triplet = isTripletDivision(div);
+    switch (mode) {
+        case SeqLengthMode::STEPS_8:  return triplet ? 6  : 8;
+        case SeqLengthMode::STEPS_16: return triplet ? 12 : 16;
+        case SeqLengthMode::STEPS_32: return triplet ? 24 : 32;
+        case SeqLengthMode::STEPS_64: return triplet ? 48 : 64;
+        case SeqLengthMode::LOOP:
+        default:                      return 0;
+    }
+}
+
+inline void formatSeqLengthSub(SeqLengthMode mode, ClockDivision div,
+                               char* buf, size_t bufSize) {
+    const uint8_t steps = seqLengthSteps(mode, div);
+    if (steps == 0) {
+        snprintf(buf, bufSize, "FREE LENGTH");
+        return;
+    }
+
+    const char* prefix = isTripletDivision(div) ? "3LET" : "STEPS";
+    const uint16_t totalTicks = static_cast<uint16_t>(steps) * divisionToTicks(div);
+    if ((totalTicks % 96U) == 0U) {
+        const uint16_t bars = totalTicks / 96U;
+        snprintf(buf, bufSize, "%s (%u %s)", prefix, bars, (bars == 1U) ? "BAR" : "BARS");
+    } else if ((totalTicks % 24U) == 0U) {
+        const uint16_t beats = totalTicks / 24U;
+        snprintf(buf, bufSize, "%s (%u %s)", prefix, beats, (beats == 1U) ? "BEAT" : "BEATS");
+    } else {
+        snprintf(buf, bufSize, "%s", prefix);
     }
 }
 

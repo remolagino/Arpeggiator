@@ -1,0 +1,12 @@
+{
+  "vid": "0x0763",
+  "pid_bootloader": "0x1014",
+  "pid_operational": "0x1015",
+  "midi_port": "Oxygen8 Bridge",
+  "firmware_path": "firmware",
+  "poll_interval_sec": 1.0,
+  "reenum_timeout_sec": 10.0,
+  "usb_read_timeout_ms": 250,
+  "debug_midi": false,
+  "debug_usb": false
+}
